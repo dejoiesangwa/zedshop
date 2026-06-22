@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { CheckCircle2, Package, Truck, MapPin, ShieldCheck, Phone } from "lucide-react";
@@ -26,6 +26,7 @@ const steps = [
 
 function Track() {
   const { id } = Route.useSearch();
+  const navigate = useNavigate();
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ function Track() {
 
       {!id ? (
         <section className="container-page pb-20">
-          <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const v = String(f.get("id") ?? ""); if (v) window.location.search = `?id=${encodeURIComponent(v)}`; }} className="flex max-w-md gap-2">
+          <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const v = String(f.get("id") ?? ""); if (v) navigate({ to: "/track", search: { id: v } }); }} className="flex max-w-md gap-2">
             <input name="id" placeholder="ZS-XXXXXX" className="flex-1 rounded-full border border-border bg-background px-5 py-3 text-sm outline-none focus:border-primary" />
             <button className="rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium">Track</button>
           </form>
