@@ -1,0 +1,189 @@
+import { supabase } from "@/integrations/supabase/client";
+import { toProduct, type DbProduct, type Product } from "./products";
+
+export async function fetchProducts(): Promise<Product[]> {
+  const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data as DbProduct[]).map(toProduct);
+}
+
+export async function fetchProduct(id: string): Promise<Product | null> {
+  const { data, error } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? toProduct(data as DbProduct) : null;
+}
+
+export type ReviewRow = {
+  id: string;
+  product_id: string;
+  user_id: string;
+  rating: number;
+  body: string;
+  created_at: string;
+  full_name?: string | null;
+};
+
+export async function fetchReviews(productId: string): Promise<ReviewRow[]> {
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("*")
+    .eq("product_id", productId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as ReviewRow[];
+}
+
+export async function addReview(productId: string, rating: number, body: string) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Sign in to leave a review");
+  const { error } = await supabase
+    .from("reviews")
+    .upsert(
+      { product_id: productId, user_id: u.user.id, rating, body },
+      { onConflict: "product_id,user_id" },
+    );
+  if (error) throw error;
+}
+
+export async function fetchWishlist(): Promise<string[]> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return [];
+  const { data, error } = await supabase.from("wishlist").select("product_id").eq("user_id", u.user.id);
+  if (error) throw error;
+  return (data ?? []).map((r) => r.product_id as string);
+}
+
+export async function toggleWishlist(productId: string): Promise<boolean> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Sign in to save items");
+  const { data: existing } = await supabase
+    .from("wishlist")
+    .select("id")
+    .eq("user_id", u.user.id)
+    .eq("product_id", productId)
+    .maybeSingle();
+  if (existing) {
+    await supabase.from("wishlist").delete().eq("id", existing.id);
+    return false;
+  }
+  await supabase.from("wishlist").insert({ user_id: u.user.id, product_id: productId });
+  return true;
+}
+
+export type OrderRow = {
+  id: string;
+  user_id: string;
+  status: "paid_escrow" | "preparing" | "out_for_delivery" | "delivered" | "cancelled";
+  payment_method: "momo" | "card";
+  subtotal: number;
+  shipping: number;
+  total: number;
+  full_name: string;
+  phone: string;
+  address: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OrderItemRow = {
+  id: string;
+  order_id: string;
+  product_id: string;
+  name: string;
+  image: string;
+  unit_price: number;
+  quantity: number;
+};
+
+export async function createOrder(input: {
+  items: { product_id: string; name: string; image: string; unit_price: number; quantity: number }[];
+  shipping: number;
+  payment_method: "momo" | "card";
+  full_name: string;
+  phone: string;
+  address: string;
+}) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Sign in to place an order");
+  const subtotal = input.items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+  const total = subtotal + input.shipping;
+
+  const { data: order, error: oErr } = await supabase
+    .from("orders")
+    .insert({
+      user_id: u.user.id,
+      payment_method: input.payment_method,
+      status: "paid_escrow",
+      subtotal,
+      shipping: input.shipping,
+      total,
+      full_name: input.full_name,
+      phone: input.phone,
+      address: input.address,
+    })
+    .select()
+    .single();
+  if (oErr || !order) throw oErr ?? new Error("Could not create order");
+
+  const items = input.items.map((i) => ({ ...i, order_id: order.id }));
+  const { error: iErr } = await supabase.from("order_items").insert(items);
+  if (iErr) throw iErr;
+
+  await supabase.from("escrow_ledger").insert({
+    order_id: order.id,
+    event: "funds_held",
+    amount: total,
+    note: `Payment captured via ${input.payment_method.toUpperCase()} and held in escrow`,
+  });
+
+  return order as OrderRow;
+}
+
+export async function fetchOrder(id: string) {
+  const { data: order, error } = await supabase.from("orders").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!order) return null;
+  const { data: items } = await supabase.from("order_items").select("*").eq("order_id", id);
+  const { data: ledger } = await supabase
+    .from("escrow_ledger")
+    .select("*")
+    .eq("order_id", id)
+    .order("created_at", { ascending: true });
+  return {
+    order: order as OrderRow,
+    items: (items ?? []) as OrderItemRow[],
+    ledger: (ledger ?? []) as { id: string; event: string; amount: number | null; note: string | null; created_at: string }[],
+  };
+}
+
+export async function fetchMyOrders() {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return [];
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("user_id", u.user.id)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as OrderRow[];
+}
+
+export async function advanceOrder(id: string, to: OrderRow["status"], note?: string) {
+  const { error } = await supabase.from("orders").update({ status: to }).eq("id", id);
+  if (error) throw error;
+  await supabase.from("escrow_ledger").insert({
+    order_id: id,
+    event: to,
+    note: note ?? null,
+  });
+}
+
+export async function confirmDelivery(id: string, amount: number) {
+  await advanceOrder(id, "delivered", "Buyer confirmed delivery");
+  await supabase.from("escrow_ledger").insert({
+    order_id: id,
+    event: "funds_released",
+    amount,
+    note: "Escrow released to supplier",
+  });
+}
