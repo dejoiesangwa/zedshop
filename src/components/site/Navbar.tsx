@@ -46,12 +46,16 @@ export function Navbar() {
           <button className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label="Wishlist">
             <Heart className="h-5 w-5" />
           </button>
+          <Link to={user ? "/account" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={user ? "Account" : "Sign in"}>
+            <User className="h-5 w-5" />
+          </Link>
           <Link to="/cart" className="relative rounded-full p-2.5 hover:bg-muted transition-colors" aria-label="Cart">
             <ShoppingBag className="h-5 w-5" />
             {count > 0 && (
               <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">{count}</span>
             )}
           </Link>
+
           <button onClick={() => setOpen(!open)} className="lg:hidden rounded-full p-2.5 hover:bg-muted" aria-label="Menu">
             <Menu className="h-5 w-5" />
           </button>
