@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { Search, ShoppingBag, Heart, Globe, Menu } from "lucide-react";
 import { useState } from "react";
+import { useCart } from "@/lib/cart";
 
 export function Navbar() {
   const [lang, setLang] = useState<"EN" | "RW" | "FR">("EN");
   const [open, setOpen] = useState(false);
+  const { count } = useCart();
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -40,10 +42,12 @@ export function Navbar() {
           <button className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label="Wishlist">
             <Heart className="h-5 w-5" />
           </button>
-          <button className="relative rounded-full p-2.5 hover:bg-muted transition-colors" aria-label="Cart">
+          <Link to="/cart" className="relative rounded-full p-2.5 hover:bg-muted transition-colors" aria-label="Cart">
             <ShoppingBag className="h-5 w-5" />
-            <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">2</span>
-          </button>
+            {count > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">{count}</span>
+            )}
+          </Link>
           <button onClick={() => setOpen(!open)} className="lg:hidden rounded-full p-2.5 hover:bg-muted" aria-label="Menu">
             <Menu className="h-5 w-5" />
           </button>

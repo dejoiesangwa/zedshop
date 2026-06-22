@@ -1,8 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { Star, Heart } from "lucide-react";
+import { Star, Plus, Check } from "lucide-react";
+import { useState } from "react";
 import type { Product } from "@/lib/products";
+import { cart } from "@/lib/cart";
 
 export function ProductCard({ product }: { product: Product }) {
+  const [added, setAdded] = useState(false);
+  function quickAdd(e: React.MouseEvent) {
+    e.preventDefault();
+    cart.add(product.id, 1);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1400);
+  }
   return (
     <Link
       to="/product/$id"
@@ -22,11 +31,11 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
         )}
         <button
-          onClick={(e) => { e.preventDefault(); }}
-          aria-label="Save"
-          className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-background/90 backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background"
+          onClick={quickAdd}
+          aria-label="Add to cart"
+          className="absolute right-3 bottom-3 grid h-10 w-10 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 transition-all hover:scale-110"
         >
-          <Heart className="h-4 w-4" />
+          {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         </button>
       </div>
       <div className="mt-3 flex items-start justify-between gap-3">
