@@ -2,8 +2,9 @@ import { createFileRoute, notFound, Link, useRouter } from "@tanstack/react-rout
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { products } from "@/lib/products";
-import { Star, ShieldCheck, Truck, Wallet, Heart, ArrowLeft } from "lucide-react";
+import { Star, ShieldCheck, Truck, Wallet, Heart, ArrowLeft, Check } from "lucide-react";
 import { useState } from "react";
+import { cart } from "@/lib/cart";
 
 export const Route = createFileRoute("/product/$id")({
   loader: ({ params }) => {
@@ -53,7 +54,14 @@ function ProductError({ error, reset }: { error: Error; reset: () => void }) {
 function ProductPage() {
   const { product } = Route.useLoaderData();
   const [qty, setQty] = useState(1);
+  const [added, setAdded] = useState(false);
   const related = products.filter((p) => p.id !== product.id).slice(0, 3);
+
+  function addToCart() {
+    cart.add(product.id, qty);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  }
 
   return (
     <div className="min-h-screen">
@@ -88,8 +96,8 @@ function ProductPage() {
               <span className="w-8 text-center font-medium">{qty}</span>
               <button onClick={() => setQty(qty + 1)} className="px-4 py-3 text-lg">+</button>
             </div>
-            <button className="flex-1 rounded-full bg-primary text-primary-foreground py-3.5 font-medium hover:bg-[var(--primary-glow)] transition-colors">
-              Add to cart · ${product.price * qty}
+            <button onClick={addToCart} className="flex-1 rounded-full bg-primary text-primary-foreground py-3.5 font-medium hover:bg-[var(--primary-glow)] transition-colors inline-flex items-center justify-center gap-2">
+              {added ? <><Check className="h-4 w-4" /> Added to cart</> : <>Add to cart · ${product.price * qty}</>}
             </button>
             <button className="grid h-12 w-12 place-items-center rounded-full border border-border hover:bg-muted" aria-label="Save">
               <Heart className="h-5 w-5" />
