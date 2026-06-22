@@ -31,7 +31,7 @@ function CheckoutPage() {
       const orderId = "ZS-" + Math.random().toString(36).slice(2, 8).toUpperCase();
       sessionStorage.setItem("zedshop.lastOrder", JSON.stringify({ id: orderId, total, items: lines.length }));
       cart.clear();
-      navigate({ to: "/track", search: { id: orderId } as never });
+      navigate({ to: "/track", search: { id: orderId } });
     }, 900);
   }
 
