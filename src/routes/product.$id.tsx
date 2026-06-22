@@ -1,66 +1,59 @@
-import { createFileRoute, notFound, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
-import { products } from "@/lib/products";
-import { Star, ShieldCheck, Truck, Wallet, Heart, ArrowLeft, Check } from "lucide-react";
+import { fetchProduct, fetchProducts, fetchReviews, addReview, toggleWishlist, fetchWishlist } from "@/lib/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Star, ShieldCheck, Truck, Wallet, Heart, ArrowLeft, Check, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { cart } from "@/lib/cart";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/product/$id")({
-  loader: ({ params }) => {
-    const product = products.find((p) => p.id === params.id);
-    if (!product) throw notFound();
-    return { product };
-  },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.product.name} · zedshop` },
-          { name: "description", content: loaderData.product.description },
-          { property: "og:title", content: loaderData.product.name },
-          { property: "og:description", content: loaderData.product.description },
-          { property: "og:image", content: loaderData.product.image },
-        ]
-      : [],
+  head: ({ params }) => ({
+    meta: [{ title: `${params.id} · zedshop` }],
   }),
-  notFoundComponent: ProductNotFound,
-  errorComponent: ProductError,
   component: ProductPage,
 });
 
-function ProductNotFound() {
-  return (
-    <div className="min-h-screen grid place-items-center px-4 text-center">
-      <div>
-        <h1 className="font-display text-3xl font-semibold">Product not found</h1>
-        <Link to="/shop" className="mt-4 inline-flex items-center gap-2 text-primary">Back to shop</Link>
-      </div>
-    </div>
-  );
-}
-function ProductError({ error, reset }: { error: Error; reset: () => void }) {
-  const router = useRouter();
-  return (
-    <div className="min-h-screen grid place-items-center px-4 text-center">
-      <div>
-        <h1 className="font-display text-3xl font-semibold">Something went wrong</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
-        <button onClick={() => { router.invalidate(); reset(); }} className="mt-4 rounded-full bg-primary text-primary-foreground px-5 py-2 text-sm">Try again</button>
-      </div>
-    </div>
-  );
-}
-
 function ProductPage() {
-  const { product } = Route.useLoaderData();
+  const { id } = Route.useParams();
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const { data: product, isLoading } = useQuery({ queryKey: ["product", id], queryFn: () => fetchProduct(id) });
+  const { data: allProducts = [] } = useQuery({ queryKey: ["products"], queryFn: fetchProducts });
+  const { data: reviews = [] } = useQuery({ queryKey: ["reviews", id], queryFn: () => fetchReviews(id) });
+  const { data: wishlist = [] } = useQuery({ queryKey: ["wishlist", user?.id ?? "anon"], queryFn: fetchWishlist, enabled: !!user });
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const related = products.filter((p) => p.id !== product.id).slice(0, 3);
+
+  if (isLoading) {
+    return <div className="min-h-screen grid place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  }
+  if (!product) {
+    return (
+      <div className="min-h-screen grid place-items-center px-4 text-center">
+        <div>
+          <h1 className="font-display text-3xl font-semibold">Product not found</h1>
+          <Link to="/shop" className="mt-4 inline-flex items-center gap-2 text-primary">Back to shop</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const saved = wishlist.includes(product.id);
+  const related = allProducts.filter((p) => p.id !== product.id).slice(0, 3);
 
   function addToCart() {
+    if (!product) return;
     cart.add(product.id, qty);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
+  }
+
+  async function onSave() {
+    if (!user) { window.location.href = "/auth"; return; }
+    await toggleWishlist(product!.id);
+    qc.invalidateQueries({ queryKey: ["wishlist", user.id] });
   }
 
   return (
@@ -99,8 +92,8 @@ function ProductPage() {
             <button onClick={addToCart} className="flex-1 rounded-full bg-primary text-primary-foreground py-3.5 font-medium hover:bg-[var(--primary-glow)] transition-colors inline-flex items-center justify-center gap-2">
               {added ? <><Check className="h-4 w-4" /> Added to cart</> : <>Add to cart · ${product.price * qty}</>}
             </button>
-            <button className="grid h-12 w-12 place-items-center rounded-full border border-border hover:bg-muted" aria-label="Save">
-              <Heart className="h-5 w-5" />
+            <button onClick={onSave} className={`grid h-12 w-12 place-items-center rounded-full border ${saved ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`} aria-label="Save">
+              <Heart className={`h-5 w-5 ${saved ? "fill-current" : ""}`} />
             </button>
           </div>
 
@@ -116,20 +109,10 @@ function ProductPage() {
               </div>
             ))}
           </div>
-
-          <div className="mt-8 rounded-2xl bg-[var(--cream)] p-5">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Trust timeline</p>
-            <div className="mt-4 flex items-center justify-between text-xs">
-              {["Paid", "Picked up", "In transit", "Delivered", "Confirmed"].map((s, i) => (
-                <div key={s} className="flex flex-col items-center gap-2 flex-1">
-                  <div className={`h-2.5 w-2.5 rounded-full ${i === 0 ? "bg-primary" : "bg-border"}`} />
-                  <span className="text-muted-foreground">{s}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
+
+      <ReviewsSection productId={product.id} reviews={reviews} canReview={!!user} onPosted={() => qc.invalidateQueries({ queryKey: ["reviews", product.id] })} />
 
       <section className="container-page pb-20">
         <h2 className="font-display text-3xl font-semibold mb-8">You may also like</h2>
@@ -153,5 +136,77 @@ function ProductPage() {
 
       <Footer />
     </div>
+  );
+}
+
+function ReviewsSection({ productId, reviews, canReview, onPosted }: { productId: string; reviews: { id: string; rating: number; body: string; created_at: string }[]; canReview: boolean; onPosted: () => void }) {
+  const [rating, setRating] = useState(5);
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!body.trim()) return;
+    setBusy(true); setErr(null);
+    try {
+      await addReview(productId, rating, body.trim());
+      setBody("");
+      onPosted();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not post review");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="container-page pb-16">
+      <h2 className="font-display text-3xl font-semibold mb-8">Reviews</h2>
+      <div className="grid lg:grid-cols-[1fr_360px] gap-10 items-start">
+        <div className="space-y-4">
+          {reviews.length === 0 && <p className="text-muted-foreground text-sm">No reviews yet — be the first to share your experience.</p>}
+          {reviews.map((r) => (
+            <div key={r.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center gap-2 text-sm">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className={`h-4 w-4 ${i < r.rating ? "fill-accent text-accent" : "text-muted-foreground"}`} />
+                ))}
+                <span className="text-xs text-muted-foreground ml-2">{new Date(r.created_at).toLocaleDateString()}</span>
+              </div>
+              <p className="mt-3 text-sm">{r.body}</p>
+            </div>
+          ))}
+        </div>
+        <aside className="rounded-3xl bg-[var(--cream)] p-6 sticky top-24">
+          <p className="font-display text-lg font-semibold">Leave a review</p>
+          {!canReview ? (
+            <>
+              <p className="mt-2 text-sm text-muted-foreground">Sign in to share your experience with this product.</p>
+              <Link to="/auth" className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-primary text-primary-foreground py-3 text-sm font-medium">Sign in</Link>
+            </>
+          ) : (
+            <form onSubmit={submit} className="mt-3 space-y-3">
+              <div className="flex items-center gap-1">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <button type="button" key={i} onClick={() => setRating(i + 1)} aria-label={`${i + 1} stars`}>
+                    <Star className={`h-6 w-6 ${i < rating ? "fill-accent text-accent" : "text-muted-foreground"}`} />
+                  </button>
+                ))}
+              </div>
+              <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                rows={4}
+                placeholder="What did you like about it?"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              />
+              {err && <p className="text-sm text-destructive">{err}</p>}
+              <button disabled={busy} className="w-full rounded-full bg-primary text-primary-foreground py-3 text-sm font-medium disabled:opacity-50">
+                {busy ? "Posting…" : "Post review"}
+              </button>
+            </form>
+          )}
+        </aside>
+      </div>
+    </section>
   );
 }

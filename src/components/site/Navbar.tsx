@@ -1,12 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { Search, ShoppingBag, Heart, Globe, Menu } from "lucide-react";
+import { Search, ShoppingBag, Heart, Globe, Menu, User } from "lucide-react";
 import { useState } from "react";
 import { useCart } from "@/lib/cart";
+import { useAuth } from "@/lib/auth";
+
 
 export function Navbar() {
   const [lang, setLang] = useState<"EN" | "RW" | "FR">("EN");
   const [open, setOpen] = useState(false);
   const { count } = useCart();
+  const { user } = useAuth();
+
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">

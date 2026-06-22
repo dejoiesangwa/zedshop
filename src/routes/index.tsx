@@ -3,7 +3,9 @@ import { ArrowRight, Search, ShieldCheck, Truck, Wallet, Sparkles, Star } from "
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { ProductCard } from "@/components/site/ProductCard";
-import { products, categories } from "@/lib/products";
+import { categories } from "@/lib/products";
+import { fetchProducts } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import hero from "@/assets/hero.jpg";
 
 export const Route = createFileRoute("/")({
@@ -19,11 +21,12 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { data: products = [] } = useQuery({ queryKey: ["products"], queryFn: fetchProducts });
+
   return (
     <div className="min-h-screen">
       <Navbar />
 
-      {/* HERO */}
       <section className="relative overflow-hidden">
         <div className="container-page grid lg:grid-cols-2 gap-12 py-16 lg:py-24 items-center">
           <div className="animate-fade-up">
@@ -47,8 +50,8 @@ function Index() {
               <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-foreground text-background px-6 py-3 text-sm font-medium hover:opacity-90 transition-opacity">
                 Shop now <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/supplier" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted transition-colors">
-                Become a supplier
+              <Link to="/auth" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted transition-colors">
+                Create an account
               </Link>
             </div>
 
@@ -78,7 +81,6 @@ function Index() {
         </div>
       </section>
 
-      {/* CATEGORIES */}
       <section id="categories" className="container-page py-16">
         <div className="flex items-end justify-between mb-8">
           <h2 className="font-display text-3xl sm:text-4xl font-semibold">Shop by category</h2>
@@ -101,7 +103,6 @@ function Index() {
         </div>
       </section>
 
-      {/* FEATURED */}
       <section className="container-page py-16">
         <div className="flex items-end justify-between mb-8">
           <div>
@@ -115,7 +116,6 @@ function Index() {
         </div>
       </section>
 
-      {/* TRUST */}
       <section id="trust" className="container-page py-20">
         <div className="rounded-3xl bg-[var(--gradient-hero)] text-primary-foreground p-10 lg:p-16 relative overflow-hidden">
           <div className="absolute -top-32 -right-32 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
@@ -140,7 +140,6 @@ function Index() {
         </div>
       </section>
 
-      {/* TRENDING */}
       <section className="container-page py-12">
         <div className="flex items-end justify-between mb-8">
           <h2 className="font-display text-3xl sm:text-4xl font-semibold">Trending this week</h2>
@@ -151,7 +150,6 @@ function Index() {
         </div>
       </section>
 
-      {/* SUPPLIER CTA */}
       <section className="container-page py-20">
         <div className="rounded-3xl border border-border bg-[var(--cream)] p-10 lg:p-14 grid lg:grid-cols-2 gap-8 items-center">
           <div>

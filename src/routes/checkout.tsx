@@ -2,8 +2,10 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { useCart, cart } from "@/lib/cart";
-import { useState } from "react";
-import { ShieldCheck, Smartphone, CreditCard, CheckCircle2, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ShieldCheck, Smartphone, CreditCard, CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { createOrder } from "@/lib/api";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -18,21 +20,46 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const { lines, subtotal } = useCart();
   const navigate = useNavigate();
+  const { user, profile, loading } = useAuth();
   const [method, setMethod] = useState<"momo" | "card">("momo");
   const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const shipping = subtotal > 80 || subtotal === 0 ? 0 : 6;
   const total = subtotal + shipping;
 
-  function handleSubmit(e: React.FormEvent) {
+  useEffect(() => {
+    if (!loading && !user) navigate({ to: "/auth" });
+  }, [loading, user, navigate]);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (lines.length === 0) return;
-    setSubmitting(true);
-    setTimeout(() => {
-      const orderId = "ZS-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-      sessionStorage.setItem("zedshop.lastOrder", JSON.stringify({ id: orderId, total, items: lines.length }));
+    if (lines.length === 0 || !user) return;
+    const f = new FormData(e.currentTarget);
+    setSubmitting(true); setErr(null);
+    try {
+      const order = await createOrder({
+        items: lines.map((l) => ({
+          product_id: l.product.id,
+          name: l.product.name,
+          image: l.product.image,
+          unit_price: l.product.price,
+          quantity: l.qty,
+        })),
+        shipping,
+        payment_method: method,
+        full_name: String(f.get("name") ?? ""),
+        phone: String(f.get("phone") ?? ""),
+        address: `${String(f.get("address") ?? "")}, ${String(f.get("city") ?? "")}`,
+      });
       cart.clear();
-      navigate({ to: "/track", search: { id: orderId } });
-    }, 900);
+      navigate({ to: "/track", search: { id: order.id } });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not place order");
+    } finally { setSubmitting(false); }
+  }
+
+  if (loading || !user) {
+    return <div className="min-h-screen grid place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
 
   return (
@@ -48,9 +75,9 @@ function CheckoutPage() {
           <section className="rounded-3xl border border-border bg-card p-6">
             <h2 className="font-display text-xl font-semibold">Delivery</h2>
             <div className="mt-5 grid sm:grid-cols-2 gap-4">
-              <Field label="Full name" name="name" required />
-              <Field label="Phone" name="phone" type="tel" required />
-              <Field label="Address" name="address" required className="sm:col-span-2" />
+              <Field label="Full name" name="name" required defaultValue={profile?.full_name ?? ""} />
+              <Field label="Phone" name="phone" type="tel" required defaultValue={profile?.phone ?? ""} />
+              <Field label="Address" name="address" required className="sm:col-span-2" defaultValue={profile?.address ?? ""} />
               <Field label="City" name="city" required />
               <Field label="Postal code" name="postal" />
             </div>
@@ -80,6 +107,7 @@ function CheckoutPage() {
               <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <p className="text-muted-foreground">Your payment is held in <strong className="text-foreground">zedshop escrow</strong>. The supplier is only paid after you confirm delivery.</p>
             </div>
+            {err && <p className="mt-3 text-sm text-destructive">{err}</p>}
           </section>
         </div>
 
@@ -112,11 +140,11 @@ function CheckoutPage() {
   );
 }
 
-function Field({ label, name, type = "text", required, placeholder, className = "" }: { label: string; name: string; type?: string; required?: boolean; placeholder?: string; className?: string }) {
+function Field({ label, name, type = "text", required, placeholder, className = "", defaultValue }: { label: string; name: string; type?: string; required?: boolean; placeholder?: string; className?: string; defaultValue?: string }) {
   return (
     <label className={`block ${className}`}>
       <span className="text-xs font-medium text-muted-foreground">{label}{required && " *"}</span>
-      <input name={name} type={type} required={required} placeholder={placeholder} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors" />
+      <input name={name} type={type} required={required} placeholder={placeholder} defaultValue={defaultValue} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors" />
     </label>
   );
 }
