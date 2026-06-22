@@ -1,4 +1,27 @@
+import { Link } from "@tanstack/react-router";
+
 export function Footer() {
+  const cols: { h: string; l: { label: string; to?: string; href?: string }[] }[] = [
+    { h: "Shop", l: [
+      { label: "All products", to: "/shop" },
+      { label: "Home", to: "/shop" },
+      { label: "Kitchen", to: "/shop" },
+      { label: "Bags", to: "/shop" },
+      { label: "Pantry", to: "/shop" },
+    ] },
+    { h: "Suppliers", l: [
+      { label: "Become a supplier", to: "/supplier" },
+      { label: "How it works", to: "/supplier" },
+      { label: "Payouts", to: "/supplier" },
+      { label: "Trust score", to: "/supplier" },
+    ] },
+    { h: "Company", l: [
+      { label: "About", to: "/about" },
+      { label: "Buyer protection", to: "/about" },
+      { label: "Track order", to: "/track" },
+      { label: "Cart", to: "/cart" },
+    ] },
+  ];
   return (
     <footer className="mt-24 border-t border-border bg-[var(--cream)]">
       <div className="container-page py-16 grid gap-10 md:grid-cols-4">
@@ -11,15 +34,19 @@ export function Footer() {
             A trusted marketplace where independent makers reach buyers through one premium storefront.
           </p>
         </div>
-        {[
-          { h: "Shop", l: ["All products", "Home", "Kitchen", "Bags", "Pantry"] },
-          { h: "Suppliers", l: ["Become a supplier", "How it works", "Payouts", "Trust score"] },
-          { h: "Company", l: ["About", "Buyer protection", "Contact", "Careers"] },
-        ].map((c) => (
+        {cols.map((c) => (
           <div key={c.h}>
             <h4 className="font-display text-sm font-semibold mb-4">{c.h}</h4>
             <ul className="space-y-2.5 text-sm text-muted-foreground">
-              {c.l.map((i) => <li key={i}><a href="#" className="hover:text-foreground transition-colors">{i}</a></li>)}
+              {c.l.map((i) => (
+                <li key={i.label}>
+                  {i.to ? (
+                    <Link to={i.to} className="hover:text-foreground transition-colors">{i.label}</Link>
+                  ) : (
+                    <a href={i.href} className="hover:text-foreground transition-colors">{i.label}</a>
+                  )}
+                </li>
+              ))}
             </ul>
           </div>
         ))}
@@ -33,3 +60,4 @@ export function Footer() {
     </footer>
   );
 }
+
