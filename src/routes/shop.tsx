@@ -2,9 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { ProductCard } from "@/components/site/ProductCard";
-import { products, categories } from "@/lib/products";
+import { categories } from "@/lib/products";
+import { fetchProducts } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/shop")({
   head: () => ({
@@ -18,6 +20,7 @@ export const Route = createFileRoute("/shop")({
 
 function Shop() {
   const [active, setActive] = useState<string>("All");
+  const { data: products = [], isLoading } = useQuery({ queryKey: ["products"], queryFn: fetchProducts });
   const list = active === "All" ? products : products.filter((p) => p.category === active);
 
   return (
@@ -46,9 +49,13 @@ function Shop() {
         ))}
       </section>
 
-      <section className="container-page py-8 grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-10">
-        {list.map((p) => <ProductCard key={p.id} product={p} />)}
-      </section>
+      {isLoading ? (
+        <section className="container-page py-20 grid place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></section>
+      ) : (
+        <section className="container-page py-8 grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-10">
+          {list.map((p) => <ProductCard key={p.id} product={p} />)}
+        </section>
+      )}
 
       <Footer />
     </div>

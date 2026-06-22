@@ -5,26 +5,48 @@ import p4 from "@/assets/p4.jpg";
 import p5 from "@/assets/p5.jpg";
 import p6 from "@/assets/p6.jpg";
 
+const IMAGES: Record<string, string> = { p1, p2, p3, p4, p5, p6 };
+export function imageFor(key: string) {
+  return IMAGES[key] ?? p1;
+}
+
 export type Product = {
   id: string;
   name: string;
   category: string;
   price: number;
-  image: string;
+  image: string; // already resolved URL
   rating: number;
   reviews: number;
-  badge?: string;
+  badge?: string | null;
   description: string;
 };
 
-export const products: Product[] = [
-  { id: "woven-basket", name: "Handwoven Sisal Basket", category: "Home", price: 28, image: p1, rating: 4.9, reviews: 142, badge: "Bestseller", description: "Hand-coiled by artisans in the Northern Province. Each basket takes 18 hours of patient weaving from natural sisal and sweetgrass." },
-  { id: "emerald-mug", name: "Emerald Glaze Ceramic Mug", category: "Kitchen", price: 22, image: p2, rating: 4.8, reviews: 89, badge: "New", description: "Wheel-thrown stoneware with a signature emerald celadon glaze and rich tobacco rim. Microwave and dishwasher safe." },
-  { id: "leather-tote", name: "Full-Grain Leather Tote", category: "Bags", price: 96, image: p3, rating: 4.9, reviews: 211, badge: "Trending", description: "Vegetable-tanned leather that softens beautifully with age. Roomy enough for a 15\" laptop, a notebook, and your morning baguette." },
-  { id: "single-origin-coffee", name: "Single-Origin Coffee · 250g", category: "Pantry", price: 14, image: p4, rating: 4.7, reviews: 308, description: "Washed Bourbon from Nyamasheke, roasted in small batches. Notes of brown sugar, blackcurrant, and bergamot." },
-  { id: "kitenge-cloth", name: "Hand-Printed Kitenge Cloth", category: "Textiles", price: 38, image: p5, rating: 4.9, reviews: 67, badge: "Limited", description: "Two-yard panel of wax-resist printed cotton in our exclusive emerald and amber colorway. Sewn locally." },
-  { id: "amber-necklace", name: "Amber & Glass Beaded Necklace", category: "Jewelry", price: 54, image: p6, rating: 5.0, reviews: 41, description: "Strand of polished amber, emerald glass, and ebony beads with a hand-wrought brass clasp. One-of-a-kind." },
-];
+export type DbProduct = {
+  id: string;
+  name: string;
+  category: string;
+  price: number | string;
+  image: string;
+  rating: number | string;
+  reviews_count: number;
+  badge: string | null;
+  description: string;
+};
+
+export function toProduct(p: DbProduct): Product {
+  return {
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    price: Number(p.price),
+    image: imageFor(p.image),
+    rating: Number(p.rating),
+    reviews: p.reviews_count,
+    badge: p.badge ?? undefined,
+    description: p.description,
+  };
+}
 
 export const categories = [
   { name: "Home", count: 124 },
