@@ -1,29 +1,176 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Search, ShieldCheck, Truck, Wallet, Sparkles, Star } from "lucide-react";
+import { Navbar } from "@/components/site/Navbar";
+import { Footer } from "@/components/site/Footer";
+import { ProductCard } from "@/components/site/ProductCard";
+import { products, categories } from "@/lib/products";
+import hero from "@/assets/hero.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Your App" },
-      { name: "description", content: "Replace this with a one-sentence description of your app." },
-      { property: "og:title", content: "Your App" },
-      { property: "og:description", content: "Replace this with a one-sentence description of your app." },
+      { title: "zedshop · Trusted marketplace for independent makers" },
+      { name: "description", content: "Shop handpicked goods from verified suppliers. Mobile Money escrow, live delivery tracking, buyer protection on every order." },
+      { property: "og:title", content: "zedshop · Trusted marketplace for independent makers" },
+      { property: "og:description", content: "Mobile Money escrow, live delivery tracking, buyer protection on every order." },
     ],
   }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen">
+      <Navbar />
+
+      {/* HERO */}
+      <section className="relative overflow-hidden">
+        <div className="container-page grid lg:grid-cols-2 gap-12 py-16 lg:py-24 items-center">
+          <div className="animate-fade-up">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground">
+              <Sparkles className="h-3.5 w-3.5 text-accent" /> Escrow-protected · Mobile Money
+            </span>
+            <h1 className="mt-5 font-display text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.02] tracking-tight">
+              Goods from makers you can <em className="not-italic text-primary">actually trust</em>.
+            </h1>
+            <p className="mt-6 text-lg text-muted-foreground max-w-lg">
+              Every product on zedshop is sourced from a verified supplier and shipped under our buyer protection. One storefront, one promise.
+            </p>
+
+            <div className="mt-8 flex items-center gap-2 rounded-full border border-border bg-card pl-5 pr-1.5 py-1.5 shadow-[var(--shadow-soft)] max-w-md">
+              <Search className="h-5 w-5 text-muted-foreground" />
+              <input placeholder="Search baskets, coffee, leather…" className="flex-1 bg-transparent outline-none text-sm" />
+              <button className="rounded-full bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">Search</button>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-foreground text-background px-6 py-3 text-sm font-medium hover:opacity-90 transition-opacity">
+                Shop now <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link to="/supplier" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted transition-colors">
+                Become a supplier
+              </Link>
+            </div>
+
+            <div className="mt-10 flex items-center gap-6 text-xs text-muted-foreground">
+              <div><span className="font-display text-2xl text-foreground font-semibold">12k+</span><br/>Verified buyers</div>
+              <div className="h-8 w-px bg-border" />
+              <div><span className="font-display text-2xl text-foreground font-semibold">480</span><br/>Approved suppliers</div>
+              <div className="h-8 w-px bg-border" />
+              <div className="hidden sm:block"><span className="font-display text-2xl text-foreground font-semibold">4.9</span><br/>Avg. rating</div>
+            </div>
+          </div>
+
+          <div className="relative animate-fade-up">
+            <div className="absolute -inset-4 rounded-[2rem] bg-[var(--gradient-hero)] opacity-10 blur-3xl" />
+            <div className="relative overflow-hidden rounded-[2rem] shadow-[var(--shadow-glow)] aspect-[4/5]">
+              <img src={hero} alt="Curated artisan goods on a warm linen background" className="h-full w-full object-cover" width={1024} height={1280} />
+            </div>
+            <div className="absolute -bottom-6 -left-6 hidden sm:flex items-center gap-3 rounded-2xl bg-background border border-border shadow-[var(--shadow-soft)] px-4 py-3 animate-float">
+              <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary"><ShieldCheck className="h-5 w-5" /></div>
+              <div><p className="text-xs text-muted-foreground">Funds held in escrow</p><p className="text-sm font-medium">Released on delivery</p></div>
+            </div>
+            <div className="absolute -top-4 -right-4 hidden sm:flex items-center gap-2 rounded-2xl bg-background border border-border shadow-[var(--shadow-soft)] px-4 py-3 animate-float" style={{ animationDelay: "1.5s" }}>
+              <Star className="h-4 w-4 fill-accent text-accent" />
+              <p className="text-sm font-medium">4.9 · 8,420 reviews</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CATEGORIES */}
+      <section id="categories" className="container-page py-16">
+        <div className="flex items-end justify-between mb-8">
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold">Shop by category</h2>
+          <Link to="/shop" className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1">All <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {categories.map((c, i) => (
+            <Link
+              key={c.name}
+              to="/shop"
+              className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 aspect-square flex flex-col justify-between hover:border-primary/40 hover:shadow-[var(--shadow-soft)] transition-all"
+            >
+              <div className="text-2xl font-display font-semibold text-muted-foreground/40 group-hover:text-primary transition-colors">0{i + 1}</div>
+              <div>
+                <p className="font-display text-lg font-semibold">{c.name}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{c.count} items</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* FEATURED */}
+      <section className="container-page py-16">
+        <div className="flex items-end justify-between mb-8">
+          <div>
+            <p className="text-xs uppercase tracking-wider text-accent-foreground/80 font-semibold">Curated weekly</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-semibold mt-1">Featured products</h2>
+          </div>
+          <Link to="/shop" className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1">View all <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-10">
+          {products.slice(0, 4).map((p) => <ProductCard key={p.id} product={p} />)}
+        </div>
+      </section>
+
+      {/* TRUST */}
+      <section id="trust" className="container-page py-20">
+        <div className="rounded-3xl bg-[var(--gradient-hero)] text-primary-foreground p-10 lg:p-16 relative overflow-hidden">
+          <div className="absolute -top-32 -right-32 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
+          <div className="relative max-w-2xl">
+            <p className="text-xs uppercase tracking-wider text-accent font-semibold">Why zedshop</p>
+            <h2 className="mt-2 font-display text-4xl sm:text-5xl font-semibold leading-tight">Trust isn't a feature. It's the product.</h2>
+            <p className="mt-4 text-primary-foreground/80 text-lg">We sit between buyers and suppliers so nobody has to take a leap of faith.</p>
+          </div>
+          <div className="relative mt-10 grid sm:grid-cols-3 gap-6">
+            {[
+              { icon: Wallet, t: "Mobile Money escrow", d: "Your payment is held until you confirm delivery — never sent to suppliers directly." },
+              { icon: Truck, t: "Live delivery tracking", d: "Watch your order move on a live map from pickup to your doorstep." },
+              { icon: ShieldCheck, t: "Verified suppliers only", d: "Every supplier passes ID, phone, and trust-score review before they can propose products." },
+            ].map(({ icon: Icon, t, d }) => (
+              <div key={t} className="rounded-2xl bg-primary-foreground/5 border border-primary-foreground/10 p-6 backdrop-blur">
+                <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-accent-foreground"><Icon className="h-5 w-5" /></div>
+                <h3 className="mt-4 font-display text-xl font-semibold">{t}</h3>
+                <p className="mt-2 text-sm text-primary-foreground/75">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* TRENDING */}
+      <section className="container-page py-12">
+        <div className="flex items-end justify-between mb-8">
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold">Trending this week</h2>
+          <Link to="/shop" className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1">View all <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-10">
+          {products.slice(2, 6).map((p) => <ProductCard key={p.id} product={p} />)}
+        </div>
+      </section>
+
+      {/* SUPPLIER CTA */}
+      <section className="container-page py-20">
+        <div className="rounded-3xl border border-border bg-[var(--cream)] p-10 lg:p-14 grid lg:grid-cols-2 gap-8 items-center">
+          <div>
+            <p className="text-xs uppercase tracking-wider text-primary font-semibold">For makers</p>
+            <h2 className="mt-2 font-display text-4xl font-semibold">Have products to sell? We'll do the selling.</h2>
+            <p className="mt-4 text-muted-foreground max-w-md">Propose your products through chat. We list, sell, ship, and pay you out — minus a transparent commission.</p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 lg:justify-end">
+            <Link to="/supplier" className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">
+              Apply as supplier <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link to="/supplier" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted">
+              See how it works
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <Footer />
     </div>
   );
 }
