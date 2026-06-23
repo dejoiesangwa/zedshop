@@ -52,6 +52,11 @@ export function Navbar() {
           <button className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label="Wishlist">
             <Heart className="h-5 w-5" />
           </button>
+          {isAdmin && (
+            <Link to="/admin" className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-3 py-2 text-xs font-semibold hover:bg-primary/15 transition-colors" aria-label="Admin">
+              <Shield className="h-4 w-4" /> Admin
+            </Link>
+          )}
           <Link to={user ? "/account" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={user ? "Account" : "Sign in"}>
             <User className="h-5 w-5" />
           </Link>
