@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Search, ShoppingBag, Heart, Globe, Menu, User } from "lucide-react";
-import { useState } from "react";
+import { Search, ShoppingBag, Heart, Globe, Menu, User, Shield } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 
 
 export function Navbar() {
@@ -10,6 +11,11 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const { count } = useCart();
   const { user } = useAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) { setIsAdmin(false); return; }
+    supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data }) => setIsAdmin(Boolean(data)));
+  }, [user]);
 
 
   return (
