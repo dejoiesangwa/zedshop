@@ -135,7 +135,7 @@ function OrdersTab() {
   }
   useEffect(() => { load(); }, []);
 
-  async function advance(id: string, to: AdminOrder["status"]) {
+  async function advance(id: string, to: OrderStatus) {
     await supabase.from("orders").update({ status: to }).eq("id", id);
     await supabase.from("escrow_ledger").insert({ order_id: id, event: to, note: "Updated by admin" });
     load();
