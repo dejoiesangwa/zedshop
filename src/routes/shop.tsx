@@ -9,6 +9,9 @@ import { useState } from "react";
 import { SlidersHorizontal, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/shop")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    q: typeof search.q === "string" ? search.q : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Shop · zedshop" },
@@ -19,17 +22,28 @@ export const Route = createFileRoute("/shop")({
 });
 
 function Shop() {
+  const { q } = Route.useSearch();
   const [active, setActive] = useState<string>("All");
   const { data: products = [], isLoading } = useQuery({ queryKey: ["products"], queryFn: fetchProducts });
-  const list = active === "All" ? products : products.filter((p) => p.category === active);
+  const term = (q ?? "").trim().toLowerCase();
+  const byCat = active === "All" ? products : products.filter((p) => p.category === active);
+  const list = term
+    ? byCat.filter((p) =>
+        [p.title, p.category, (p as { description?: string }).description ?? ""]
+          .filter(Boolean)
+          .some((s) => String(s).toLowerCase().includes(term)),
+      )
+    : byCat;
 
   return (
     <div className="min-h-screen">
       <Navbar />
       <section className="container-page pt-12 pb-6">
         <p className="text-xs uppercase tracking-wider text-primary font-semibold">Catalog</p>
-        <h1 className="mt-2 font-display text-5xl font-semibold">All products</h1>
-        <p className="mt-3 text-muted-foreground max-w-xl">Every item is sourced from a verified supplier and shipped under buyer protection.</p>
+        <h1 className="mt-2 font-display text-5xl font-semibold">{term ? `Results for "${q}"` : "All products"}</h1>
+        <p className="mt-3 text-muted-foreground max-w-xl">
+          {term ? `${list.length} item${list.length === 1 ? "" : "s"} matched your search.` : "Every item is sourced from a verified supplier and shipped under buyer protection."}
+        </p>
       </section>
 
       <section className="container-page py-6 flex items-center gap-3 overflow-x-auto">
