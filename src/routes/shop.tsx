@@ -29,7 +29,7 @@ function Shop() {
   const byCat = active === "All" ? products : products.filter((p) => p.category === active);
   const list = term
     ? byCat.filter((p) =>
-        [p.title, p.category, (p as { description?: string }).description ?? ""]
+        [p.name, p.category, (p as { description?: string }).description ?? ""]
           .filter(Boolean)
           .some((s) => String(s).toLowerCase().includes(term)),
       )
