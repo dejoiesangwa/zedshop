@@ -12,7 +12,8 @@ export const Route = createFileRoute("/admin")({
 });
 
 type Inquiry = { id: string; full_name: string; whatsapp: string; email: string; message: string; status: string; created_at: string };
-type AdminOrder = { id: string; status: string; total: number; full_name: string; phone: string; address: string; created_at: string };
+type OrderStatus = "paid_escrow" | "preparing" | "out_for_delivery" | "delivered" | "cancelled";
+type AdminOrder = { id: string; status: OrderStatus; total: number; full_name: string; phone: string; address: string; created_at: string };
 
 function AdminPage() {
   const { user, loading } = useAuth();
