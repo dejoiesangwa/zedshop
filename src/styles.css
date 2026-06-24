@@ -2,7 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -77,6 +77,42 @@
   --gradient-warm: linear-gradient(180deg, oklch(0.985 0.012 85) 0%, oklch(0.96 0.025 75) 100%);
   --shadow-soft: 0 1px 2px oklch(0.22 0.03 160 / 0.06), 0 8px 24px -12px oklch(0.22 0.03 160 / 0.14);
   --shadow-glow: 0 20px 60px -20px oklch(0.42 0.11 160 / 0.45);
+}
+
+.dark {
+  --background: oklch(0.16 0.015 165);
+  --cream: oklch(0.20 0.018 165);
+  --foreground: oklch(0.96 0.012 85);
+  --ink: oklch(0.98 0.01 85);
+
+  --card: oklch(0.21 0.018 165);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.21 0.018 165);
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.72 0.16 160);
+  --primary-foreground: oklch(0.14 0.02 165);
+  --primary-glow: oklch(0.82 0.18 160);
+
+  --secondary: oklch(0.25 0.02 165);
+  --secondary-foreground: var(--foreground);
+
+  --muted: oklch(0.24 0.018 165);
+  --muted-foreground: oklch(0.72 0.022 85);
+
+  --accent: oklch(0.82 0.17 70);
+  --accent-foreground: oklch(0.18 0.04 60);
+
+  --destructive: oklch(0.62 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+
+  --border: oklch(0.28 0.02 165);
+  --input: oklch(0.28 0.02 165);
+  --ring: oklch(0.72 0.16 160);
+
+  --gradient-hero: linear-gradient(135deg, oklch(0.32 0.10 165) 0%, oklch(0.24 0.08 168) 60%, oklch(0.18 0.06 170) 100%);
+  --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px -12px oklch(0 0 0 / 0.6);
+  --shadow-glow: 0 20px 60px -20px oklch(0.72 0.16 160 / 0.5);
 }
 
 @layer base {

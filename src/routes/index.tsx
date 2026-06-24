@@ -140,6 +140,45 @@ function Index() {
         </div>
       </section>
 
+      <section id="how" className="container-page py-20">
+        <div className="max-w-2xl">
+          <p className="text-xs uppercase tracking-wider text-primary font-semibold">How it works</p>
+          <h2 className="mt-2 font-display text-4xl sm:text-5xl font-semibold leading-tight">A simple, safe path from browsing to your doorstep.</h2>
+          <p className="mt-4 text-muted-foreground text-lg">
+            zedshop sits between you and the supplier. We verify the maker, hold your payment in escrow,
+            and only release it once you've received your order — so every purchase is protected by default.
+          </p>
+        </div>
+
+        <div className="mt-12 grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            { n: "1", t: "Browse & order", d: "Pick from verified suppliers and add to cart. No middlemen, no haggling.", icon: Search },
+            { n: "2", t: "Pay into escrow", d: "Pay with Mobile Money or Airtel Money. Funds are held by zedshop — not sent to the supplier yet.", icon: Wallet },
+            { n: "3", t: "Supplier ships, we track", d: "The supplier prepares and hands off to our courier. You watch every status update in real time.", icon: Truck },
+            { n: "4", t: "Confirm & we release payment", d: "Once you confirm delivery, escrow releases funds to the supplier. If anything goes wrong, open a dispute.", icon: ShieldCheck },
+          ].map(({ n, t: title, d, icon: Icon }) => (
+            <div key={n} className="relative rounded-2xl border border-border bg-card p-6 hover:border-primary/40 hover:shadow-[var(--shadow-soft)] transition-all">
+              <div className="flex items-start justify-between">
+                <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
+                <span className="font-display text-3xl font-semibold text-muted-foreground/30">{n}</span>
+              </div>
+              <h3 className="mt-5 font-display text-xl font-semibold">{title}</h3>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{d}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-center gap-3">
+          <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-foreground text-background px-6 py-3 text-sm font-medium hover:opacity-90 transition-opacity">
+            Start shopping <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link to="/faq" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted">
+            Read the FAQ
+          </Link>
+        </div>
+      </section>
+
+
       <section className="container-page py-12">
         <div className="flex items-end justify-between mb-8">
           <h2 className="font-display text-3xl sm:text-4xl font-semibold">Trending this week</h2>
