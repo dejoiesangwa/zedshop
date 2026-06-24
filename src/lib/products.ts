@@ -20,6 +20,7 @@ export type Product = {
   reviews: number;
   badge?: string | null;
   description: string;
+  createdAt: string;
 };
 
 export type DbProduct = {
@@ -32,6 +33,7 @@ export type DbProduct = {
   reviews_count: number;
   badge: string | null;
   description: string;
+  created_at?: string;
 };
 
 export function toProduct(p: DbProduct): Product {
@@ -45,6 +47,7 @@ export function toProduct(p: DbProduct): Product {
     reviews: p.reviews_count,
     badge: p.badge ?? undefined,
     description: p.description,
+    createdAt: p.created_at ?? new Date(0).toISOString(),
   };
 }
 
