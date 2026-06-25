@@ -134,6 +134,11 @@ function AuthPage() {
             )}
             <Input label="Email" name="email" type="email" required />
             <Input label="Password" name="password" type="password" minLength={6} required />
+            {mode === "signin" && (
+              <div className="flex justify-end -mt-1">
+                <Link to="/forgot-password" className="text-xs font-medium text-primary hover:underline">Forgot password?</Link>
+              </div>
+            )}
             {err && <p className="text-sm text-destructive">{err}</p>}
             <button
               type="submit"
@@ -148,6 +153,7 @@ function AuthPage() {
           <p className="mt-4 text-center text-xs text-muted-foreground">
             By continuing you agree to our <Link to="/about" className="underline">terms</Link>.
           </p>
+
         </div>
       </section>
       <Footer />

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
+export const ADMIN_EMAIL = "sangwadejoie10@gmail.com";
+
 export type Profile = {
   id: string;
   full_name: string | null;
@@ -43,9 +45,21 @@ export function useAuth() {
       .then(({ data }) => setProfile((data ?? null) as Profile | null));
   }, [user]);
 
-  return { user, profile, loading };
+  const isAdmin = !!user && user.email?.toLowerCase() === ADMIN_EMAIL;
+
+  return { user, profile, loading, isAdmin };
 }
 
 export async function signOut() {
   await supabase.auth.signOut();
+}
+
+export async function requestPasswordReset(email: string) {
+  return supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+}
+
+export async function updatePassword(password: string) {
+  return supabase.auth.updateUser({ password });
 }
