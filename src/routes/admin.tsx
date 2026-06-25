@@ -306,13 +306,14 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
       image: String(f.get("image") ?? "p1"),
       description: String(f.get("description") ?? ""),
       stock: Number(f.get("stock") ?? 0),
-      rating: initial?.rating ?? 5,
+      rating: Number(initial?.rating ?? 5),
       reviews_count: initial?.reviews_count ?? 0,
-      badge: String(f.get("badge") ?? "") || null,
+      badge: (String(f.get("badge") ?? "") || null) as string | null,
     };
     const { error } = initial
       ? await supabase.from("products").update(payload).eq("id", initial.id)
       : await supabase.from("products").insert(payload);
+
     if (error) setErr(error.message); else onSaved();
     setBusy(false);
   }
