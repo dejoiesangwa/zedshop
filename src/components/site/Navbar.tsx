@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { Search, ShoppingBag, Heart, Globe, Menu, User, Sun, Moon, ChevronDown } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Search, ShoppingBag, Heart, Globe, Menu, User, Sun, Moon, ChevronDown, Shield } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
@@ -17,8 +17,10 @@ export function Navbar() {
   const { theme, toggle } = useTheme();
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [q, setQ] = useState("");
   const { count } = useCart();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const navigate = useNavigate();
   const langRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,6 +30,12 @@ export function Navbar() {
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
+
+  function submitSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const v = q.trim();
+    navigate({ to: "/shop", search: v ? { q: v } : {} });
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-xl">
@@ -42,16 +50,24 @@ export function Navbar() {
           <a href="/#categories" className="hover:text-foreground transition-colors">{t("Categories")}</a>
           <a href="/#how" className="hover:text-foreground transition-colors">{t("How it works")}</a>
           <Link to="/faq" className="hover:text-foreground transition-colors">{t("FAQ")}</Link>
-          <Link to="/supplier" className="hover:text-foreground transition-colors">{t("Become a supplier")}</Link>
+          <Link to="/contact" className="hover:text-foreground transition-colors">{t("Contact")}</Link>
+          {isAdmin && (
+            <Link to="/admin" className="inline-flex items-center gap-1 text-primary hover:opacity-80">
+              <Shield className="h-3.5 w-3.5" /> {t("Admin")}
+            </Link>
+          )}
         </nav>
 
-        <div className="ml-auto hidden md:flex items-center gap-2 rounded-full border border-border bg-card pl-4 pr-1 py-1 w-72">
+        <form onSubmit={submitSearch} className="ml-auto hidden md:flex items-center gap-2 rounded-full border border-border bg-card pl-4 pr-1 py-1 w-72">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
             placeholder={t("Search baskets, coffee, leather…")}
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
-        </div>
+          <button type="submit" className="rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs font-medium hover:bg-[var(--primary-glow)] transition-colors">{t("Search")}</button>
+        </form>
 
         <div className="flex items-center gap-1">
           <button
@@ -86,9 +102,9 @@ export function Navbar() {
             )}
           </div>
 
-          <button className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Wishlist")}>
+          <Link to={user ? "/wishlist" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Wishlist")}>
             <Heart className="h-5 w-5" />
-          </button>
+          </Link>
           <Link to={user ? "/account" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={user ? t("Account") : t("Sign in")}>
             <User className="h-5 w-5" />
           </Link>
@@ -107,11 +123,17 @@ export function Navbar() {
       {open && (
         <div className="lg:hidden border-t border-border bg-background animate-fade-up">
           <div className="container-page flex flex-col py-4 gap-2 text-sm font-medium">
+            <form onSubmit={submitSearch} className="flex items-center gap-2 rounded-full border border-border bg-card pl-4 pr-1 py-1 mb-2">
+              <Search className="h-4 w-4 text-muted-foreground" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search baskets, coffee, leather…")} className="flex-1 bg-transparent text-sm outline-none" />
+              <button type="submit" className="rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs">{t("Search")}</button>
+            </form>
             <Link to="/shop" onClick={() => setOpen(false)} className="py-2">{t("Shop")}</Link>
             <a href="/#categories" onClick={() => setOpen(false)} className="py-2">{t("Categories")}</a>
             <a href="/#how" onClick={() => setOpen(false)} className="py-2">{t("How it works")}</a>
             <Link to="/faq" onClick={() => setOpen(false)} className="py-2">{t("FAQ")}</Link>
-            <Link to="/supplier" onClick={() => setOpen(false)} className="py-2">{t("Become a supplier")}</Link>
+            <Link to="/contact" onClick={() => setOpen(false)} className="py-2">{t("Contact")}</Link>
+            {isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="py-2 text-primary">{t("Admin")}</Link>}
           </div>
         </div>
       )}

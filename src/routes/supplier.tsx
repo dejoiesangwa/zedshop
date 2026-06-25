@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { ArrowRight, MessageCircle, CheckCircle2, Wallet, ShieldCheck, Camera, Send } from "lucide-react";
 import { useState } from "react";
+
 
 export const Route = createFileRoute("/supplier")({
   head: () => ({
@@ -35,13 +36,14 @@ function Supplier() {
             Propose your products through chat. Our team lists, sells, ships, and handles customers — then pays you out via Mobile Money on a schedule that works for you.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <button className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">
+            <Link to="/contact" className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">
               Apply as supplier <ArrowRight className="h-4 w-4" />
-            </button>
+            </Link>
             <a href="#how" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted">
               How it works
             </a>
           </div>
+
         </div>
 
         {/* Chat preview */}
@@ -125,16 +127,17 @@ function Supplier() {
 
       {/* CTA */}
       <section className="container-page py-20">
-        <div className="rounded-3xl bg-[var(--gradient-hero)] text-primary-foreground p-10 lg:p-16 text-center relative overflow-hidden">
+        <div className="on-hero rounded-3xl bg-[var(--gradient-hero)] p-10 lg:p-16 text-center relative overflow-hidden">
           <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
           <CheckCircle2 className="mx-auto h-10 w-10 text-accent" />
           <h2 className="mt-4 font-display text-4xl sm:text-5xl font-semibold">Ready to put your products in front of 12,000+ buyers?</h2>
-          <p className="mt-4 text-primary-foreground/80 max-w-xl mx-auto">Apply in under 5 minutes. We'll review your profile and unlock your supplier chat within a day.</p>
-          <button className="mt-8 inline-flex items-center gap-2 rounded-full bg-accent text-accent-foreground px-7 py-3.5 text-sm font-semibold hover:opacity-90 transition-opacity">
+          <p className="mt-4 muted max-w-xl mx-auto">Apply in under 5 minutes. We'll review your profile and unlock your supplier chat within a day.</p>
+          <Link to="/contact" className="mt-8 inline-flex items-center gap-2 rounded-full bg-accent text-accent-foreground px-7 py-3.5 text-sm font-semibold hover:opacity-90 transition-opacity">
             Apply as supplier <ArrowRight className="h-4 w-4" />
-          </button>
+          </Link>
         </div>
       </section>
+
 
       <Footer />
     </div>
