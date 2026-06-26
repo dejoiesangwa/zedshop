@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { useState } from "react";
@@ -8,11 +8,14 @@ import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({ meta: [{ title: "Contact · zedshop" }] }),
+  validateSearch: (s: Record<string, unknown>) => ({ type: (s.type as string) === "supplier" ? "supplier" : "contact" }),
   component: ContactPage,
 });
 
 function ContactPage() {
   const { t } = useT();
+  const { type } = useSearch({ from: "/contact" });
+  const isSupplier = type === "supplier";
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -26,6 +29,7 @@ function ContactPage() {
       whatsapp: String(f.get("phone") ?? ""),
       email: String(f.get("email") ?? ""),
       message: String(f.get("message") ?? ""),
+      kind: isSupplier ? "supplier" : "contact",
     });
     if (error) setErr(error.message);
     else { setSent(true); (e.currentTarget as HTMLFormElement).reset(); }
