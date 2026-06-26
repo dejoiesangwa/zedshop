@@ -144,10 +144,10 @@ function Index() {
       </section>
 
       <section id="trust" className="container-page py-20">
-        <div className="on-hero rounded-3xl bg-[var(--gradient-hero)] p-10 lg:p-16 relative overflow-hidden">
+        <div className="on-hero rounded-3xl p-10 lg:p-16 relative overflow-hidden" style={{ background: "var(--gradient-hero)" }}>
           <div className="absolute -top-32 -right-32 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
           <div className="relative max-w-2xl">
-            <p className="text-xs uppercase tracking-wider text-accent font-semibold">{t("Why zedshop")}</p>
+            <p className="text-xs uppercase tracking-wider font-semibold opacity-90">{t("Why zedshop")}</p>
             <h2 className="mt-2 font-display text-4xl sm:text-5xl font-semibold leading-tight">{t("Trust isn't a feature. It's the product.")}</h2>
             <p className="mt-4 muted text-lg">{t("We sit between buyers and suppliers so nobody has to take a leap of faith.")}</p>
           </div>
