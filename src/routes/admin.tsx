@@ -5,9 +5,18 @@ import { useAuth } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Package, Users, DollarSign, MessageCircle, Plus, Trash2, Pencil, Shield, ArrowRight, X, CheckCircle2 } from "lucide-react";
+import {
+  Loader2, Package, Users, DollarSign, MessageCircle, Plus, Trash2, Pencil, Shield, ArrowRight, X,
+  CheckCircle2, AlertTriangle, Tag, Upload, Check, Mail,
+} from "lucide-react";
 import type { OrderRow, OrderItemRow } from "@/lib/api";
-import { advanceOrder, confirmDelivery } from "@/lib/api";
+import {
+  advanceOrder, confirmDelivery,
+  fetchCategories, createCategory,
+  fetchSuppliers, upsertSupplier, deleteSupplier,
+  fetchDisputes, updateDispute,
+  uploadProductImage,
+} from "@/lib/api";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/admin")({
@@ -15,7 +24,7 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-type Tab = "overview" | "orders" | "products" | "inquiries";
+type Tab = "overview" | "orders" | "products" | "categories" | "suppliers" | "messages" | "applications" | "disputes";
 
 function AdminPage() {
   const { t } = useT();
@@ -31,6 +40,17 @@ function AdminPage() {
     return <div className="min-h-screen grid place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
 
+  const tabs: [Tab, string, React.ComponentType<{ className?: string }>][] = [
+    ["overview", t("Dashboard"), Shield],
+    ["orders", t("Orders"), Package],
+    ["products", t("Products"), Tag],
+    ["categories", t("Categories"), Tag],
+    ["suppliers", t("Suppliers"), Users],
+    ["messages", t("Messages"), Mail],
+    ["applications", t("Supplier inquiries"), MessageCircle],
+    ["disputes", t("Disputes"), AlertTriangle],
+  ];
+
   return (
     <div className="min-h-screen">
       <Navbar />
@@ -41,18 +61,15 @@ function AdminPage() {
       </section>
 
       <section className="container-page pb-6">
-        <div className="flex items-center gap-2 overflow-x-auto pb-2">
-          {([
-            ["overview", t("Dashboard")],
-            ["orders", t("Orders")],
-            ["products", t("Products")],
-            ["inquiries", t("Supplier inquiries")],
-          ] as [Tab, string][]).map(([id, label]) => (
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+          {tabs.map(([id, label, Icon]) => (
             <button
               key={id}
               onClick={() => setTab(id)}
-              className={`rounded-full px-4 py-2 text-sm font-medium shrink-0 transition-colors ${tab === id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-            >{label}</button>
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium shrink-0 transition-colors ${tab === id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+            >
+              <Icon className="h-3.5 w-3.5" />{label}
+            </button>
           ))}
         </div>
       </section>
@@ -61,7 +78,11 @@ function AdminPage() {
         {tab === "overview" && <OverviewTab />}
         {tab === "orders" && <OrdersTab />}
         {tab === "products" && <ProductsTab />}
-        {tab === "inquiries" && <InquiriesTab />}
+        {tab === "categories" && <CategoriesTab />}
+        {tab === "suppliers" && <SuppliersTab />}
+        {tab === "messages" && <InquiriesTab kind="contact" />}
+        {tab === "applications" && <InquiriesTab kind="supplier" />}
+        {tab === "disputes" && <DisputesTab />}
       </section>
       <Footer />
     </div>
@@ -73,21 +94,27 @@ function OverviewTab() {
   const { data: stats } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: async () => {
-      const [orders, products, inquiries, users] = await Promise.all([
+      const [orders, products, msgs, sup, users, disputes] = await Promise.all([
         supabase.from("orders").select("status,total"),
         supabase.from("products").select("id", { count: "exact", head: true }),
-        supabase.from("supplier_inquiries").select("id", { count: "exact", head: true }).eq("status", "open"),
+        supabase.from("supplier_inquiries").select("id,kind,status"),
+        supabase.from("suppliers").select("id", { count: "exact", head: true }),
         supabase.from("profiles").select("id", { count: "exact", head: true }),
+        supabase.from("disputes").select("id,status"),
       ]);
       const list = (orders.data ?? []) as { status: string; total: number | string }[];
-      const revenue = list.reduce((s, o) => s + Number(o.total), 0);
+      const allMsgs = (msgs.data ?? []) as { kind: string; status: string }[];
+      const dl = (disputes.data ?? []) as { status: string }[];
       return {
         ordersCount: list.length,
-        revenue,
+        revenue: list.reduce((s, o) => s + Number(o.total), 0),
         inEscrow: list.filter((o) => o.status === "paid_escrow").length,
         delivered: list.filter((o) => o.status === "delivered").length,
         products: products.count ?? 0,
-        inquiries: inquiries.count ?? 0,
+        suppliers: sup.count ?? 0,
+        openContact: allMsgs.filter((m) => m.kind === "contact" && m.status === "new").length,
+        openApplications: allMsgs.filter((m) => m.kind === "supplier" && m.status === "new").length,
+        openDisputes: dl.filter((d) => d.status === "open").length,
         users: users.count ?? 0,
       };
     },
@@ -98,9 +125,12 @@ function OverviewTab() {
     { label: t("Orders"), val: stats?.ordersCount ?? 0, icon: Package },
     { label: t("In escrow"), val: stats?.inEscrow ?? 0, icon: Shield },
     { label: t("Delivered"), val: stats?.delivered ?? 0, icon: CheckCircle2 },
-    { label: t("Products"), val: stats?.products ?? 0, icon: Package },
+    { label: t("Products"), val: stats?.products ?? 0, icon: Tag },
+    { label: t("Suppliers"), val: stats?.suppliers ?? 0, icon: Users },
     { label: t("Customers"), val: stats?.users ?? 0, icon: Users },
-    { label: t("Pending inquiries"), val: stats?.inquiries ?? 0, icon: MessageCircle },
+    { label: t("Open messages"), val: stats?.openContact ?? 0, icon: Mail },
+    { label: t("New applications"), val: stats?.openApplications ?? 0, icon: MessageCircle },
+    { label: t("Open disputes"), val: stats?.openDisputes ?? 0, icon: AlertTriangle },
   ];
 
   return (
@@ -114,6 +144,54 @@ function OverviewTab() {
           <p className="mt-3 font-display text-3xl font-semibold">{c.val}</p>
         </div>
       ))}
+    </div>
+  );
+}
+
+// ============== ORDERS ==============
+
+const ORDER_STEPS: { key: OrderRow["status"]; label: string }[] = [
+  { key: "paid_escrow", label: "Paid · in escrow" },
+  { key: "preparing", label: "Preparing" },
+  { key: "out_for_delivery", label: "Shipping" },
+  { key: "delivered", label: "Delivered" },
+];
+
+function OrderStepper({ order, onAdvance, onRelease }: { order: OrderRow; onAdvance: (to: OrderRow["status"]) => void; onRelease: () => void }) {
+  const { t } = useT();
+  const currentIdx = ORDER_STEPS.findIndex((s) => s.key === order.status);
+  return (
+    <div className="mt-4">
+      <div className="flex items-center">
+        {ORDER_STEPS.map((s, i) => {
+          const done = i <= currentIdx;
+          const next = i === currentIdx + 1;
+          return (
+            <div key={s.key} className="flex-1 flex items-center">
+              <button
+                disabled={!next && !done}
+                onClick={() => next && onAdvance(s.key)}
+                className={`group flex flex-col items-center gap-1 ${next ? "cursor-pointer" : "cursor-default"}`}
+              >
+                <span className={`grid h-9 w-9 place-items-center rounded-full border-2 text-xs font-semibold transition-colors ${
+                  done ? "bg-primary border-primary text-primary-foreground" :
+                  next ? "border-primary text-primary group-hover:bg-primary/10" :
+                  "border-border text-muted-foreground"
+                }`}>
+                  {done ? <Check className="h-4 w-4" /> : i + 1}
+                </span>
+                <span className={`text-[10px] text-center ${done ? "text-foreground font-medium" : "text-muted-foreground"}`}>{t(s.label)}</span>
+              </button>
+              {i < ORDER_STEPS.length - 1 && <div className={`flex-1 h-0.5 mx-1 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />}
+            </div>
+          );
+        })}
+      </div>
+      {order.status === "delivered" && (
+        <button onClick={onRelease} className="mt-5 w-full rounded-full bg-primary text-primary-foreground py-2.5 text-sm font-medium hover:bg-[var(--primary-glow)]">
+          {t("Release escrow to supplier")}
+        </button>
+      )}
     </div>
   );
 }
@@ -144,11 +222,9 @@ function OrdersTab() {
     qc.invalidateQueries({ queryKey: ["admin-orders"] });
     setOpen({ ...o, status: to });
   }
-
   async function release(o: OrderRow) {
     await confirmDelivery(o.id, Number(o.total));
     qc.invalidateQueries({ queryKey: ["admin-orders"] });
-    setOpen({ ...o, status: "delivered" });
   }
 
   return (
@@ -179,7 +255,7 @@ function OrdersTab() {
               </tr>
             ))}
             {orders.length === 0 && (
-              <tr><td colSpan={6} className="px-5 py-10 text-center text-muted-foreground">No orders yet.</td></tr>
+              <tr><td colSpan={6} className="px-5 py-10 text-center text-muted-foreground">{t("No orders yet.")}</td></tr>
             )}
           </tbody>
         </table>
@@ -187,10 +263,10 @@ function OrdersTab() {
 
       {open && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => setOpen(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="bg-background rounded-3xl border border-border w-full max-w-lg p-6">
+          <div onClick={(e) => e.stopPropagation()} className="bg-background rounded-3xl border border-border w-full max-w-xl p-6">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-muted-foreground">Order #{open.id.slice(0, 8).toUpperCase()}</p>
+                <p className="text-xs text-muted-foreground">{t("Order")} #{open.id.slice(0, 8).toUpperCase()}</p>
                 <h3 className="font-display text-2xl font-semibold">${Number(open.total).toFixed(2)}</h3>
               </div>
               <button onClick={() => setOpen(null)} className="rounded-full p-2 hover:bg-muted"><X className="h-4 w-4" /></button>
@@ -204,13 +280,7 @@ function OrdersTab() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs">{t("Status")}: <strong>{open.status}</strong></p>
-            <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
-              <button onClick={() => advance(open, "preparing")} className="rounded-full border border-border py-2 hover:bg-muted">{t("Mark preparing")}</button>
-              <button onClick={() => advance(open, "out_for_delivery")} className="rounded-full border border-border py-2 hover:bg-muted">{t("Mark shipping")}</button>
-              <button onClick={() => advance(open, "delivered")} className="rounded-full border border-border py-2 hover:bg-muted">{t("Mark delivered")}</button>
-              <button onClick={() => release(open)} className="rounded-full bg-primary text-primary-foreground py-2 hover:bg-[var(--primary-glow)]">{t("Release escrow")}</button>
-            </div>
+            <OrderStepper order={open} onAdvance={(to) => advance(open, to)} onRelease={() => release(open)} />
           </div>
         </div>
       )}
@@ -218,9 +288,12 @@ function OrdersTab() {
   );
 }
 
+// ============== PRODUCTS ==============
+
 type DbProductRow = {
   id: string; name: string; category: string; price: number | string;
-  image: string; rating: number | string; reviews_count: number;
+  image: string; image_url: string | null;
+  rating: number | string; reviews_count: number;
   badge: string | null; description: string; stock: number;
 };
 
@@ -237,7 +310,7 @@ function ProductsTab() {
   const [editing, setEditing] = useState<DbProductRow | "new" | null>(null);
 
   async function remove(id: string) {
-    if (!confirm("Delete this product?")) return;
+    if (!confirm(t("Delete this product?"))) return;
     await supabase.from("products").delete().eq("id", id);
     qc.invalidateQueries({ queryKey: ["admin-products"] });
     qc.invalidateQueries({ queryKey: ["products"] });
@@ -254,6 +327,7 @@ function ProductsTab() {
         <table className="w-full text-sm">
           <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
+              <th className="px-5 py-3"></th>
               <th className="text-left px-5 py-3">{t("Name")}</th>
               <th className="text-left px-5 py-3">{t("Category")}</th>
               <th className="text-right px-5 py-3">{t("Price")}</th>
@@ -264,6 +338,9 @@ function ProductsTab() {
           <tbody>
             {products.map((p) => (
               <tr key={p.id} className="border-t border-border">
+                <td className="px-5 py-3">
+                  {p.image_url && <img src={p.image_url} alt="" className="h-10 w-10 rounded-lg object-cover" />}
+                </td>
                 <td className="px-5 py-3">{p.name}</td>
                 <td className="px-5 py-3 text-muted-foreground">{p.category}</td>
                 <td className="px-5 py-3 text-right">${Number(p.price).toFixed(2)}</td>
@@ -293,6 +370,37 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
   const { t } = useT();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(initial?.image_url ?? null);
+  const [uploading, setUploading] = useState(false);
+  const [category, setCategory] = useState<string>(initial?.category ?? "");
+  const [newCat, setNewCat] = useState("");
+
+  const { data: cats = [], refetch: refetchCats } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+
+  useEffect(() => { if (!category && cats[0]) setCategory(cats[0].name); }, [cats, category]);
+
+  async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true); setErr(null);
+    try {
+      const url = await uploadProductImage(file);
+      setImageUrl(url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setUploading(false);
+  }
+
+  async function addCategoryInline() {
+    if (!newCat.trim()) return;
+    try {
+      const c = await createCategory(newCat);
+      setNewCat("");
+      await refetchCats();
+      setCategory(c.name);
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -301,9 +409,10 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
     const payload = {
       id: String(f.get("id") ?? "").trim(),
       name: String(f.get("name") ?? ""),
-      category: String(f.get("category") ?? ""),
+      category,
       price: Number(f.get("price") ?? 0),
       image: String(f.get("image") ?? "p1"),
+      image_url: imageUrl,
       description: String(f.get("description") ?? ""),
       stock: Number(f.get("stock") ?? 0),
       rating: Number(initial?.rating ?? 5),
@@ -322,20 +431,53 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
       <form onClick={(e) => e.stopPropagation()} onSubmit={onSubmit} className="bg-background rounded-3xl border border-border w-full max-w-lg p-6 space-y-3 max-h-[90vh] overflow-auto">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-2xl font-semibold">{initial ? t("Edit") : t("Add product")}</h3>
+          <h3 className="font-display text-2xl font-semibold">{initial ? t("Edit product") : t("Add product")}</h3>
           <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-muted"><X className="h-4 w-4" /></button>
         </div>
+
+        <div>
+          <span className="text-xs font-medium text-muted-foreground">{t("Product image")}</span>
+          <div className="mt-1.5 flex items-center gap-3">
+            <div className="h-20 w-20 rounded-xl bg-muted overflow-hidden grid place-items-center">
+              {imageUrl ? <img src={imageUrl} alt="" className="h-full w-full object-cover" /> : <Upload className="h-5 w-5 text-muted-foreground" />}
+            </div>
+            <label className="cursor-pointer rounded-full border border-border px-4 py-2 text-xs font-medium hover:bg-muted">
+              {uploading ? t("Uploading…") : (imageUrl ? t("Replace image") : t("Upload image"))}
+              <input type="file" accept="image/*" onChange={onFileChange} className="hidden" disabled={uploading} />
+            </label>
+          </div>
+        </div>
+
         <Field label="ID (slug)" name="id" defaultValue={initial?.id ?? ""} required disabled={!!initial} />
         <Field label={t("Name")} name="name" defaultValue={initial?.name ?? ""} required />
+
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("Category")} name="category" defaultValue={initial?.category ?? "Home"} required />
+          <label className="block">
+            <span className="text-xs font-medium text-muted-foreground">{t("Category")} *</span>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary"
+            >
+              {cats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+            </select>
+          </label>
           <Field label={t("Price")} name="price" type="number" defaultValue={String(initial?.price ?? "")} required />
         </div>
+
+        <div className="flex gap-2 items-end">
+          <label className="block flex-1">
+            <span className="text-xs font-medium text-muted-foreground">{t("Create new category")}</span>
+            <input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder={t("e.g. Stationery")} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary" />
+          </label>
+          <button type="button" onClick={addCategoryInline} className="rounded-full bg-muted px-4 py-2.5 text-xs font-medium hover:bg-foreground hover:text-background">{t("Add")}</button>
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("Stock")} name="stock" type="number" defaultValue={String(initial?.stock ?? 10)} />
           <Field label="Badge" name="badge" defaultValue={initial?.badge ?? ""} />
         </div>
-        <Field label={t("Image key (p1-p6)")} name="image" defaultValue={initial?.image ?? "p1"} required />
+        <Field label={t("Fallback image key (p1-p6)")} name="image" defaultValue={initial?.image ?? "p1"} required />
         <label className="block">
           <span className="text-xs font-medium text-muted-foreground">{t("Description")}</span>
           <textarea name="description" defaultValue={initial?.description ?? ""} rows={3} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
@@ -359,27 +501,232 @@ function Field({ label, name, type = "text", defaultValue, required, disabled }:
   );
 }
 
-type Inquiry = { id: string; full_name: string; whatsapp: string; email: string; message: string; status: string; created_at: string };
+// ============== CATEGORIES ==============
 
-function InquiriesTab() {
+function CategoriesTab() {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const { data: cats = [] } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const [name, setName] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  async function add() {
+    if (!name.trim()) return;
+    try {
+      await createCategory(name);
+      setName("");
+      qc.invalidateQueries({ queryKey: ["categories"] });
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  }
+  async function remove(id: string) {
+    if (!confirm(t("Delete this category?"))) return;
+    await supabase.from("categories").delete().eq("id", id);
+    qc.invalidateQueries({ queryKey: ["categories"] });
+  }
+
+  return (
+    <div className="grid md:grid-cols-[1fr_320px] gap-6">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <tr><th className="text-left px-5 py-3">{t("Name")}</th><th className="text-left px-5 py-3">{t("Slug")}</th><th className="px-5 py-3"></th></tr>
+          </thead>
+          <tbody>
+            {cats.map((c) => (
+              <tr key={c.id} className="border-t border-border">
+                <td className="px-5 py-3 font-medium">{c.name}</td>
+                <td className="px-5 py-3 text-muted-foreground">{c.slug}</td>
+                <td className="px-5 py-3 text-right">
+                  <button onClick={() => remove(c.id)} className="grid h-8 w-8 ml-auto place-items-center rounded-full hover:bg-muted text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                </td>
+              </tr>
+            ))}
+            {cats.length === 0 && <tr><td colSpan={3} className="px-5 py-10 text-center text-muted-foreground">{t("No categories yet.")}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="rounded-2xl border border-border bg-card p-5 h-fit">
+        <h3 className="font-display text-lg font-semibold">{t("Create new category")}</h3>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Category name")} className="mt-3 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
+        {err && <p className="mt-2 text-xs text-destructive">{err}</p>}
+        <button onClick={add} className="mt-3 w-full rounded-full bg-primary text-primary-foreground py-2.5 text-sm font-medium hover:bg-[var(--primary-glow)]">{t("Add category")}</button>
+      </div>
+    </div>
+  );
+}
+
+// ============== SUPPLIERS ==============
+
+function SuppliersTab() {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const { data: suppliers = [] } = useQuery({ queryKey: ["admin-suppliers"], queryFn: fetchSuppliers });
+  const [editing, setEditing] = useState<null | "new" | typeof suppliers[number]>(null);
+
+  function refresh() { qc.invalidateQueries({ queryKey: ["admin-suppliers"] }); }
+
+  async function setStatus(id: string, status: string) {
+    await upsertSupplier({ id, name: suppliers.find((s) => s.id === id)?.name ?? "—", status });
+    refresh();
+  }
+  async function remove(id: string) {
+    if (!confirm(t("Remove this supplier?"))) return;
+    await deleteSupplier(id);
+    refresh();
+  }
+
+  return (
+    <div>
+      <div className="flex justify-end mb-4">
+        <button onClick={() => setEditing("new")} className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium hover:bg-[var(--primary-glow)]">
+          <Plus className="h-4 w-4" /> {t("Add supplier")}
+        </button>
+      </div>
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+            <tr>
+              <th className="text-left px-5 py-3">{t("Name")}</th>
+              <th className="text-left px-5 py-3">{t("Contact")}</th>
+              <th className="text-left px-5 py-3">{t("Category")}</th>
+              <th className="text-left px-5 py-3">{t("Status")}</th>
+              <th className="px-5 py-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {suppliers.map((s) => (
+              <tr key={s.id} className="border-t border-border">
+                <td className="px-5 py-3">
+                  <p className="font-medium">{s.name}</p>
+                  <p className="text-xs text-muted-foreground">{s.location ?? "—"}</p>
+                </td>
+                <td className="px-5 py-3 text-xs">
+                  {s.email && <a href={`mailto:${s.email}`} className="block hover:text-primary">{s.email}</a>}
+                  {s.phone && <a href={`tel:${s.phone}`} className="block hover:text-primary text-muted-foreground">{s.phone}</a>}
+                </td>
+                <td className="px-5 py-3 text-muted-foreground">{s.category ?? "—"}</td>
+                <td className="px-5 py-3">
+                  <select value={s.status} onChange={(e) => setStatus(s.id, e.target.value)} className="rounded-full bg-muted text-xs font-semibold px-3 py-1 outline-none">
+                    <option value="pending">{t("Pending")}</option>
+                    <option value="approved">{t("Approved")}</option>
+                    <option value="suspended">{t("Suspended")}</option>
+                  </select>
+                </td>
+                <td className="px-5 py-3 text-right flex justify-end gap-2">
+                  <button onClick={() => setEditing(s)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></button>
+                  <button onClick={() => remove(s.id)} className="grid h-8 w-8 place-items-center rounded-full hover:bg-muted text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                </td>
+              </tr>
+            ))}
+            {suppliers.length === 0 && <tr><td colSpan={5} className="px-5 py-10 text-center text-muted-foreground">{t("No suppliers yet.")}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      {editing && (
+        <SupplierEditor
+          initial={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { refresh(); setEditing(null); }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SupplierEditor({ initial, onClose, onSaved }: { initial: { id: string; name: string; email: string | null; phone: string | null; location: string | null; category: string | null; status: string; notes: string | null } | null; onClose: () => void; onSaved: () => void }) {
+  const { t } = useT();
+  const { data: cats = [] } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    const f = new FormData(e.currentTarget);
+    try {
+      await upsertSupplier({
+        id: initial?.id,
+        name: String(f.get("name") ?? ""),
+        email: String(f.get("email") ?? "") || null,
+        phone: String(f.get("phone") ?? "") || null,
+        location: String(f.get("location") ?? "") || null,
+        category: String(f.get("category") ?? "") || null,
+        status: String(f.get("status") ?? "pending"),
+        notes: String(f.get("notes") ?? "") || null,
+      });
+      onSaved();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={onSubmit} className="bg-background rounded-3xl border border-border w-full max-w-lg p-6 space-y-3 max-h-[90vh] overflow-auto">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-2xl font-semibold">{initial ? t("Edit supplier") : t("Add supplier")}</h3>
+          <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-muted"><X className="h-4 w-4" /></button>
+        </div>
+        <Field label={t("Name")} name="name" defaultValue={initial?.name ?? ""} required />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("Email")} name="email" type="email" defaultValue={initial?.email ?? ""} />
+          <Field label={t("Phone")} name="phone" type="tel" defaultValue={initial?.phone ?? ""} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("Location")} name="location" defaultValue={initial?.location ?? ""} />
+          <label className="block">
+            <span className="text-xs font-medium text-muted-foreground">{t("Category")}</span>
+            <select name="category" defaultValue={initial?.category ?? ""} className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary">
+              <option value="">—</option>
+              {cats.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+            </select>
+          </label>
+        </div>
+        <label className="block">
+          <span className="text-xs font-medium text-muted-foreground">{t("Status")}</span>
+          <select name="status" defaultValue={initial?.status ?? "pending"} className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary">
+            <option value="pending">{t("Pending")}</option>
+            <option value="approved">{t("Approved")}</option>
+            <option value="suspended">{t("Suspended")}</option>
+          </select>
+        </label>
+        <label className="block">
+          <span className="text-xs font-medium text-muted-foreground">{t("Notes")}</span>
+          <textarea name="notes" defaultValue={initial?.notes ?? ""} rows={3} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
+        </label>
+        {err && <p className="text-sm text-destructive">{err}</p>}
+        <div className="flex gap-2 pt-2">
+          <button type="button" onClick={onClose} className="flex-1 rounded-full border border-border py-3 text-sm">{t("Cancel")}</button>
+          <button disabled={busy} className="flex-1 rounded-full bg-primary text-primary-foreground py-3 text-sm font-medium disabled:opacity-50">{busy ? t("Saving…") : t("Save")}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// ============== INQUIRIES (contact messages + supplier applications) ==============
+
+type Inquiry = { id: string; full_name: string; whatsapp: string; email: string; message: string; status: string; kind: string; created_at: string };
+
+function InquiriesTab({ kind }: { kind: "contact" | "supplier" }) {
   const { t } = useT();
   const qc = useQueryClient();
   const { data: inquiries = [] } = useQuery({
-    queryKey: ["admin-inquiries"],
+    queryKey: ["admin-inquiries", kind],
     queryFn: async () => {
-      const { data } = await supabase.from("supplier_inquiries").select("*").order("created_at", { ascending: false });
+      const { data } = await supabase.from("supplier_inquiries").select("*").eq("kind", kind).order("created_at", { ascending: false });
       return (data ?? []) as Inquiry[];
     },
   });
 
   async function close(id: string) {
     await supabase.from("supplier_inquiries").update({ status: "closed" }).eq("id", id);
-    qc.invalidateQueries({ queryKey: ["admin-inquiries"] });
+    qc.invalidateQueries({ queryKey: ["admin-inquiries", kind] });
   }
 
   return (
     <div className="grid md:grid-cols-2 gap-4">
-      {inquiries.length === 0 && <p className="text-sm text-muted-foreground">No inquiries yet.</p>}
+      {inquiries.length === 0 && <p className="text-sm text-muted-foreground col-span-full text-center py-10">{kind === "contact" ? t("No messages yet.") : t("No supplier applications yet.")}</p>}
       {inquiries.map((i) => (
         <div key={i.id} className="rounded-2xl border border-border bg-card p-5">
           <div className="flex items-start justify-between gap-3">
@@ -387,15 +734,59 @@ function InquiriesTab() {
               <p className="font-display text-lg font-semibold">{i.full_name}</p>
               <p className="text-xs text-muted-foreground">{new Date(i.created_at).toLocaleString()}</p>
             </div>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${i.status === "open" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{t(i.status === "open" ? "Open" : "Closed")}</span>
+            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${i.status === "new" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{t(i.status === "new" ? "New" : "Closed")}</span>
           </div>
           <div className="mt-3 text-xs text-muted-foreground space-y-1">
             <a href={`mailto:${i.email}`} className="block hover:text-primary">✉ {i.email}</a>
             <a href={`tel:${i.whatsapp}`} className="block hover:text-primary">☎ {i.whatsapp}</a>
           </div>
           <p className="mt-3 text-sm whitespace-pre-wrap">{i.message}</p>
-          {i.status === "open" && (
-            <button onClick={() => close(i.id)} className="mt-4 text-xs font-medium text-primary hover:underline">{t("Close inquiry")}</button>
+          {i.status !== "closed" && (
+            <button onClick={() => close(i.id)} className="mt-4 text-xs font-medium text-primary hover:underline">{t("Mark as handled")}</button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ============== DISPUTES ==============
+
+function DisputesTab() {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const { data: disputes = [] } = useQuery({ queryKey: ["admin-disputes"], queryFn: fetchDisputes });
+
+  async function setStatus(id: string, status: string) {
+    await updateDispute(id, { status });
+    qc.invalidateQueries({ queryKey: ["admin-disputes"] });
+  }
+  async function setResolution(id: string, resolution: string) {
+    await updateDispute(id, { resolution, status: "resolved" });
+    qc.invalidateQueries({ queryKey: ["admin-disputes"] });
+  }
+
+  return (
+    <div className="space-y-3">
+      {disputes.length === 0 && <p className="text-sm text-muted-foreground text-center py-10">{t("No disputes opened. Buyers can flag an order from the tracking page.")}</p>}
+      {disputes.map((d) => (
+        <div key={d.id} className="rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs text-muted-foreground">{t("Order")} {d.order_id ? `#${d.order_id.slice(0, 8).toUpperCase()}` : "—"}</p>
+              <h3 className="font-display text-lg font-semibold mt-1">{d.reason}</h3>
+              <p className="mt-1 text-xs text-muted-foreground">{new Date(d.created_at).toLocaleString()}</p>
+            </div>
+            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${d.status === "open" ? "bg-destructive/10 text-destructive" : d.status === "resolved" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{d.status}</span>
+          </div>
+          {d.details && <p className="mt-3 text-sm whitespace-pre-wrap">{d.details}</p>}
+          {d.resolution && <p className="mt-3 text-xs text-muted-foreground">{t("Resolution")}: {d.resolution}</p>}
+          {d.status !== "resolved" && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button onClick={() => setStatus(d.id, "reviewing")} className="rounded-full border border-border px-4 py-2 text-xs">{t("Start review")}</button>
+              <button onClick={() => { const r = prompt(t("Refund and close — enter note:")); if (r) setResolution(d.id, `Refunded: ${r}`); }} className="rounded-full bg-primary text-primary-foreground px-4 py-2 text-xs font-medium">{t("Refund buyer")}</button>
+              <button onClick={() => { const r = prompt(t("Close in supplier's favor — note:")); if (r) setResolution(d.id, `Supplier favor: ${r}`); }} className="rounded-full bg-muted px-4 py-2 text-xs font-medium">{t("Side with supplier")}</button>
+            </div>
           )}
         </div>
       ))}

@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Search, ShoppingBag, Heart, Globe, Menu, User, Sun, Moon, ChevronDown, Shield } from "lucide-react";
+import { Search, ShoppingCart, Heart, Globe, Menu, User, Sun, Moon, ChevronDown, Shield } from "lucide-react";
+import { NotificationBell } from "@/components/site/NotificationBell";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
@@ -102,6 +103,7 @@ export function Navbar() {
             )}
           </div>
 
+          {user && <NotificationBell userId={user.id} />}
           <Link to={user ? "/wishlist" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Wishlist")}>
             <Heart className="h-5 w-5" />
           </Link>
@@ -109,7 +111,7 @@ export function Navbar() {
             <User className="h-5 w-5" />
           </Link>
           <Link to="/cart" className="relative rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Cart")}>
-            <ShoppingBag className="h-5 w-5" />
+            <ShoppingCart className="h-5 w-5" />
             {count > 0 && (
               <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">{count}</span>
             )}

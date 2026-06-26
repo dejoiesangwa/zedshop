@@ -96,33 +96,37 @@ function Index() {
         </div>
       </section>
 
-      <section id="categories" className="container-page py-16">
-        <div className="flex items-end justify-between mb-8">
+      <section id="categories" className="py-16">
+        <div className="container-page flex items-end justify-between mb-8">
           <h2 className="font-display text-3xl sm:text-4xl font-semibold">{t("Shop by category")}</h2>
           <Link to="/shop" className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1">{t("All")} <ArrowRight className="h-4 w-4" /></Link>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {categories.map((c, i) => (
-            <Link
-              key={c.name}
-              to="/shop"
-              className="group relative overflow-hidden rounded-2xl border border-border bg-card aspect-square flex flex-col justify-between hover:border-primary/40 hover:shadow-[var(--shadow-soft)] transition-all"
-            >
-              <img
-                src={imageFor(CATEGORY_IMAGE[c.name] ?? "p1")}
-                alt={c.name}
-                className="absolute inset-0 h-full w-full object-cover opacity-30 group-hover:opacity-50 transition-opacity"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-card via-card/70 to-transparent" />
-              <div className="relative p-5 text-2xl font-display font-semibold text-muted-foreground/60 group-hover:text-primary transition-colors">
-                {String(i + 1).padStart(2, "0")}
-              </div>
-              <div className="relative p-5">
-                <p className="font-display text-lg font-semibold">{t(c.name)}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{c.count} {t("items")}</p>
-              </div>
-            </Link>
-          ))}
+        <div className="container-page">
+          <div className="-mx-5 sm:-mx-8 px-5 sm:px-8 overflow-x-auto scrollbar-thin pb-3">
+            <div className="flex gap-4 snap-x snap-mandatory">
+              {categories.map((c, i) => (
+                <Link
+                  key={c.name}
+                  to="/shop"
+                  className="group relative shrink-0 snap-start w-48 sm:w-56 aspect-square overflow-hidden rounded-2xl border border-border bg-card flex flex-col justify-between hover:border-primary/40 hover:shadow-[var(--shadow-soft)] transition-all"
+                >
+                  <img
+                    src={imageFor(CATEGORY_IMAGE[c.name] ?? "p1")}
+                    alt={c.name}
+                    className="absolute inset-0 h-full w-full object-cover opacity-40 group-hover:opacity-60 transition-opacity"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-card via-card/70 to-transparent" />
+                  <div className="relative p-5 text-2xl font-display font-semibold text-muted-foreground/60 group-hover:text-primary transition-colors">
+                    {String(i + 1).padStart(2, "0")}
+                  </div>
+                  <div className="relative p-5">
+                    <p className="font-display text-lg font-semibold">{t(c.name)}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{c.count} {t("items")}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -140,10 +144,10 @@ function Index() {
       </section>
 
       <section id="trust" className="container-page py-20">
-        <div className="on-hero rounded-3xl bg-[var(--gradient-hero)] p-10 lg:p-16 relative overflow-hidden">
+        <div className="on-hero rounded-3xl p-10 lg:p-16 relative overflow-hidden" style={{ background: "var(--gradient-hero)" }}>
           <div className="absolute -top-32 -right-32 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
           <div className="relative max-w-2xl">
-            <p className="text-xs uppercase tracking-wider text-accent font-semibold">{t("Why zedshop")}</p>
+            <p className="text-xs uppercase tracking-wider font-semibold opacity-90">{t("Why zedshop")}</p>
             <h2 className="mt-2 font-display text-4xl sm:text-5xl font-semibold leading-tight">{t("Trust isn't a feature. It's the product.")}</h2>
             <p className="mt-4 muted text-lg">{t("We sit between buyers and suppliers so nobody has to take a leap of faith.")}</p>
           </div>
@@ -218,7 +222,7 @@ function Index() {
             <p className="mt-4 text-muted-foreground max-w-md">{t("Propose your products through chat. We list, sell, ship, and pay you out — minus a transparent commission.")}</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 lg:justify-end">
-            <Link to="/contact" className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">
+            <Link to="/contact" search={{ type: "supplier" }} className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">
               {t("Apply as supplier")} <ArrowRight className="h-4 w-4" />
             </Link>
             <Link to="/supplier" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted">

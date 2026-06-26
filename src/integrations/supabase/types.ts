@@ -64,6 +64,71 @@ export type Database = {
           },
         ]
       }
+      categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      disputes: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          order_id: string | null
+          reason: string
+          resolution: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          order_id?: string | null
+          reason: string
+          resolution?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          order_id?: string | null
+          reason?: string
+          resolution?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "disputes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       escrow_ledger: {
         Row: {
           amount: number | null
@@ -98,6 +163,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          link: string | null
+          read: boolean
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          read?: boolean
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          link?: string | null
+          read?: boolean
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       order_items: {
         Row: {
@@ -197,6 +292,7 @@ export type Database = {
           description: string
           id: string
           image: string
+          image_url: string | null
           name: string
           price: number
           rating: number
@@ -210,6 +306,7 @@ export type Database = {
           description: string
           id: string
           image: string
+          image_url?: string | null
           name: string
           price: number
           rating?: number
@@ -223,6 +320,7 @@ export type Database = {
           description?: string
           id?: string
           image?: string
+          image_url?: string | null
           name?: string
           price?: number
           rating?: number
@@ -299,6 +397,7 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          kind: string
           message: string
           status: string
           whatsapp: string
@@ -308,6 +407,7 @@ export type Database = {
           email: string
           full_name: string
           id?: string
+          kind?: string
           message: string
           status?: string
           whatsapp: string
@@ -317,9 +417,49 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          kind?: string
           message?: string
           status?: string
           whatsapp?: string
+        }
+        Relationships: []
+      }
+      suppliers: {
+        Row: {
+          category: string | null
+          created_at: string
+          email: string | null
+          id: string
+          location: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          location?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          location?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }

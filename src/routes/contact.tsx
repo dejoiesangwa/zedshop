@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { useState } from "react";
@@ -8,11 +8,14 @@ import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({ meta: [{ title: "Contact · zedshop" }] }),
+  validateSearch: (s: Record<string, unknown>) => ({ type: (s.type as string) === "supplier" ? "supplier" : "contact" }),
   component: ContactPage,
 });
 
 function ContactPage() {
   const { t } = useT();
+  const { type } = useSearch({ from: "/contact" });
+  const isSupplier = type === "supplier";
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -26,6 +29,7 @@ function ContactPage() {
       whatsapp: String(f.get("phone") ?? ""),
       email: String(f.get("email") ?? ""),
       message: String(f.get("message") ?? ""),
+      kind: isSupplier ? "supplier" : "contact",
     });
     if (error) setErr(error.message);
     else { setSent(true); (e.currentTarget as HTMLFormElement).reset(); }
@@ -36,9 +40,9 @@ function ContactPage() {
     <div className="min-h-screen">
       <Navbar />
       <section className="container-page pt-12 pb-6">
-        <p className="text-xs uppercase tracking-wider text-primary font-semibold">{t("Talk to us")}</p>
-        <h1 className="mt-2 font-display text-5xl font-semibold">{t("Get in touch")}</h1>
-        <p className="mt-3 text-muted-foreground max-w-xl">{t("Whether you'd like to sell with us or have a question about an order — drop us a line.")}</p>
+        <p className="text-xs uppercase tracking-wider text-primary font-semibold">{isSupplier ? t("Become a supplier") : t("Talk to us")}</p>
+        <h1 className="mt-2 font-display text-5xl font-semibold">{isSupplier ? t("Apply as a supplier") : t("Get in touch")}</h1>
+        <p className="mt-3 text-muted-foreground max-w-xl">{isSupplier ? t("Tell us about your products. Approved suppliers get a private chat with our team to start listing.") : t("Whether you'd like to sell with us or have a question about an order — drop us a line.")}</p>
       </section>
 
       <section className="container-page pb-20 grid lg:grid-cols-[1fr_360px] gap-10 items-start">
