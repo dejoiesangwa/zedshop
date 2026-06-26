@@ -127,7 +127,7 @@ function Supplier() {
 
       {/* CTA */}
       <section className="container-page py-20">
-        <div className="on-hero rounded-3xl bg-[var(--gradient-hero)] p-10 lg:p-16 text-center relative overflow-hidden">
+        <div className="on-hero rounded-3xl p-10 lg:p-16 text-center relative overflow-hidden">
           <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
           <CheckCircle2 className="mx-auto h-10 w-10 text-accent" />
           <h2 className="mt-4 font-display text-4xl sm:text-5xl font-semibold">Ready to put your products in front of 12,000+ buyers?</h2>
