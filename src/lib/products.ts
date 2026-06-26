@@ -36,13 +36,13 @@ export type DbProduct = {
   created_at?: string;
 };
 
-export function toProduct(p: DbProduct): Product {
+export function toProduct(p: DbProduct & { image_url?: string | null }): Product {
   return {
     id: p.id,
     name: p.name,
     category: p.category,
     price: Number(p.price),
-    image: imageFor(p.image),
+    image: p.image_url && p.image_url.length > 0 ? p.image_url : imageFor(p.image),
     rating: Number(p.rating),
     reviews: p.reviews_count,
     badge: p.badge ?? undefined,

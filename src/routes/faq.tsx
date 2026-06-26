@@ -183,12 +183,12 @@ function FaqPage() {
             </div>
           ))}
 
-          <div className="rounded-2xl bg-[var(--gradient-hero)] text-primary-foreground p-8">
+          <div className="on-hero rounded-2xl p-8" style={{ background: "var(--gradient-hero)" }}>
             <h3 className="font-display text-2xl font-semibold">Still have a question?</h3>
-            <p className="mt-2 text-primary-foreground/80 text-sm">Reach our support team — we usually reply within a few hours.</p>
+            <p className="mt-2 text-sm opacity-80">Reach our support team — we usually reply within a few hours.</p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <a href="mailto:support@zedshop.app" className="rounded-full bg-accent text-accent-foreground px-5 py-2.5 text-sm font-medium hover:opacity-90">Email support</a>
-              <a href="tel:+250788123456" className="rounded-full border border-primary-foreground/30 px-5 py-2.5 text-sm font-medium hover:bg-primary-foreground/10">Call +250 788 123 456</a>
+              <Link to="/contact" className="rounded-full bg-accent text-accent-foreground px-5 py-2.5 text-sm font-medium hover:opacity-90">Email support</Link>
+              <a href="tel:+250788123456" className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-medium hover:bg-white/10">Call +250 788 123 456</a>
             </div>
           </div>
         </div>
