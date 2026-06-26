@@ -222,7 +222,7 @@ function Index() {
             <p className="mt-4 text-muted-foreground max-w-md">{t("Propose your products through chat. We list, sell, ship, and pay you out — minus a transparent commission.")}</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 lg:justify-end">
-            <Link to="/contact" className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">
+            <Link to="/contact" search={{ type: "supplier" }} className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">
               {t("Apply as supplier")} <ArrowRight className="h-4 w-4" />
             </Link>
             <Link to="/supplier" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted">
