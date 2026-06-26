@@ -66,7 +66,7 @@ function About() {
       </section>
 
       <section className="container-page py-20">
-        <div className="rounded-3xl text-primary-foreground p-10 lg:p-16 text-center relative overflow-hidden">
+        <div className="on-hero rounded-3xl p-10 lg:p-16 text-center relative overflow-hidden" style={{ background: "var(--gradient-hero)" }}>
           <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-accent/30 blur-3xl" />
           <h2 className="relative font-display text-4xl sm:text-5xl font-semibold">Join the marketplace built around makers.</h2>
           <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
