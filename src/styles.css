@@ -149,3 +149,9 @@
 .animate-fade-up { animation: fade-up 0.7s ease-out both; }
 .animate-float { animation: float-slow 6s ease-in-out infinite; }
 
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+}
+.scrollbar-thin::-webkit-scrollbar { height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
