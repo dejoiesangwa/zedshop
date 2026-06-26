@@ -40,9 +40,9 @@ function ContactPage() {
     <div className="min-h-screen">
       <Navbar />
       <section className="container-page pt-12 pb-6">
-        <p className="text-xs uppercase tracking-wider text-primary font-semibold">{t("Talk to us")}</p>
-        <h1 className="mt-2 font-display text-5xl font-semibold">{t("Get in touch")}</h1>
-        <p className="mt-3 text-muted-foreground max-w-xl">{t("Whether you'd like to sell with us or have a question about an order — drop us a line.")}</p>
+        <p className="text-xs uppercase tracking-wider text-primary font-semibold">{isSupplier ? t("Become a supplier") : t("Talk to us")}</p>
+        <h1 className="mt-2 font-display text-5xl font-semibold">{isSupplier ? t("Apply as a supplier") : t("Get in touch")}</h1>
+        <p className="mt-3 text-muted-foreground max-w-xl">{isSupplier ? t("Tell us about your products. Approved suppliers get a private chat with our team to start listing.") : t("Whether you'd like to sell with us or have a question about an order — drop us a line.")}</p>
       </section>
 
       <section className="container-page pb-20 grid lg:grid-cols-[1fr_360px] gap-10 items-start">
