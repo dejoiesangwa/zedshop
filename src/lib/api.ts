@@ -187,3 +187,63 @@ export async function confirmDelivery(id: string, amount: number) {
     note: "Escrow released to supplier",
   });
 }
+
+// === Categories ===
+export type Category = { id: string; name: string; slug: string };
+export async function fetchCategories(): Promise<Category[]> {
+  const { data } = await supabase.from("categories").select("*").order("name");
+  return (data ?? []) as Category[];
+}
+export async function createCategory(name: string) {
+  const slug = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const { data, error } = await supabase.from("categories").insert({ name: name.trim(), slug }).select().single();
+  if (error) throw error;
+  return data as Category;
+}
+
+// === Suppliers ===
+export type Supplier = {
+  id: string; name: string; email: string | null; phone: string | null;
+  location: string | null; category: string | null; status: string; notes: string | null;
+  created_at: string;
+};
+export async function fetchSuppliers(): Promise<Supplier[]> {
+  const { data } = await supabase.from("suppliers").select("*").order("created_at", { ascending: false });
+  return (data ?? []) as Supplier[];
+}
+export async function upsertSupplier(s: Partial<Supplier> & { name: string }) {
+  if (s.id) {
+    const { error } = await supabase.from("suppliers").update(s).eq("id", s.id);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase.from("suppliers").insert(s);
+    if (error) throw error;
+  }
+}
+export async function deleteSupplier(id: string) {
+  await supabase.from("suppliers").delete().eq("id", id);
+}
+
+// === Disputes ===
+export type Dispute = {
+  id: string; order_id: string | null; user_id: string | null;
+  reason: string; details: string | null; status: string; resolution: string | null;
+  created_at: string;
+};
+export async function fetchDisputes(): Promise<Dispute[]> {
+  const { data } = await supabase.from("disputes").select("*").order("created_at", { ascending: false });
+  return (data ?? []) as Dispute[];
+}
+export async function updateDispute(id: string, patch: Partial<Dispute>) {
+  await supabase.from("disputes").update(patch).eq("id", id);
+}
+
+// === Product image upload ===
+export async function uploadProductImage(file: File): Promise<string> {
+  const ext = file.name.split(".").pop() || "jpg";
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("product-images").upload(path, file, { cacheControl: "3600", upsert: false });
+  if (error) throw error;
+  const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+  return data.publicUrl;
+}
