@@ -799,3 +799,93 @@ function DisputesTab() {
     </div>
   );
 }
+
+// ============== SETTINGS ==============
+
+const SETTING_GROUPS: { title: string; items: { key: SettingKey; label: string; placeholder: string; type?: string }[] }[] = [
+  {
+    title: "Contact info",
+    items: [
+      { key: "contact_email", label: "Support email", placeholder: "support@zedshop.app", type: "email" },
+      { key: "contact_phone", label: "Support phone", placeholder: "+250 788 123 456", type: "tel" },
+      { key: "contact_address", label: "Address", placeholder: "KG 11 Ave, Kigali" },
+      { key: "partnership_whatsapp", label: "Partnership WhatsApp", placeholder: "+250788123456", type: "tel" },
+    ],
+  },
+  {
+    title: "Social links (footer)",
+    items: [
+      { key: "social_instagram", label: "Instagram URL", placeholder: "https://instagram.com/…" },
+      { key: "social_facebook", label: "Facebook URL", placeholder: "https://facebook.com/…" },
+      { key: "social_twitter", label: "Twitter / X URL", placeholder: "https://twitter.com/…" },
+      { key: "social_youtube", label: "YouTube URL", placeholder: "https://youtube.com/@…" },
+      { key: "social_linkedin", label: "LinkedIn URL", placeholder: "https://linkedin.com/…" },
+    ],
+  },
+];
+
+function SettingsTab() {
+  const { t } = useT();
+  const qc = useQueryClient();
+  const { data: settings, isLoading } = useQuery({ queryKey: ["admin-settings"], queryFn: fetchSettings });
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (settings) {
+      const init: Record<string, string> = {};
+      for (const k of SETTING_KEYS) init[k] = settings[k] ?? "";
+      setDraft(init);
+    }
+  }, [settings]);
+
+  async function save(key: SettingKey) {
+    setSaving(key);
+    try {
+      await saveSetting(key, draft[key] ?? "");
+      qc.invalidateQueries({ queryKey: ["admin-settings"] });
+      qc.invalidateQueries({ queryKey: ["site-settings"] });
+      setSaved(key);
+      setTimeout(() => setSaved(null), 1800);
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  if (isLoading) return <div className="py-20 grid place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+
+  return (
+    <div className="grid lg:grid-cols-2 gap-6">
+      {SETTING_GROUPS.map((group) => (
+        <div key={group.title} className="rounded-2xl border border-border bg-card p-6">
+          <h3 className="font-display text-lg font-semibold mb-4">{t(group.title)}</h3>
+          <div className="space-y-4">
+            {group.items.map((it) => (
+              <div key={it.key} className="flex items-end gap-2">
+                <label className="block flex-1">
+                  <span className="text-xs font-medium text-muted-foreground">{t(it.label)}</span>
+                  <input
+                    type={it.type ?? "text"}
+                    value={draft[it.key] ?? ""}
+                    onChange={(e) => setDraft({ ...draft, [it.key]: e.target.value })}
+                    placeholder={it.placeholder}
+                    className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+                  />
+                </label>
+                <button
+                  onClick={() => save(it.key)}
+                  disabled={saving === it.key}
+                  className="rounded-xl bg-primary text-primary-foreground px-3.5 py-2.5 text-xs font-medium hover:bg-[var(--primary-glow)] disabled:opacity-50 inline-flex items-center gap-1"
+                >
+                  {saving === it.key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : saved === it.key ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+                  {t("Save")}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
