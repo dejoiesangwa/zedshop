@@ -7,8 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2, Package, Users, DollarSign, MessageCircle, Plus, Trash2, Pencil, Shield, ArrowRight, X,
-  CheckCircle2, AlertTriangle, Tag, Upload, Check, Mail,
+  CheckCircle2, AlertTriangle, Tag, Upload, Check, Mail, Settings as SettingsIcon, Save,
 } from "lucide-react";
+import { SETTING_KEYS, fetchSettings, saveSetting, type SettingKey } from "@/lib/settings";
+
 import type { OrderRow, OrderItemRow } from "@/lib/api";
 import {
   advanceOrder, confirmDelivery,
