@@ -51,6 +51,8 @@ function AdminPage() {
     ["messages", t("Messages"), Mail],
     ["applications", t("Supplier inquiries"), MessageCircle],
     ["disputes", t("Disputes"), AlertTriangle],
+    ["settings", t("Settings"), SettingsIcon],
+
   ];
 
   return (
