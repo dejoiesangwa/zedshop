@@ -21,6 +21,7 @@ export type Product = {
   badge?: string | null;
   description: string;
   createdAt: string;
+  stock: number;
 };
 
 export type DbProduct = {
@@ -34,6 +35,7 @@ export type DbProduct = {
   badge: string | null;
   description: string;
   created_at?: string;
+  stock?: number | null;
 };
 
 export function toProduct(p: DbProduct & { image_url?: string | null }): Product {
@@ -48,8 +50,10 @@ export function toProduct(p: DbProduct & { image_url?: string | null }): Product
     badge: p.badge ?? undefined,
     description: p.description,
     createdAt: p.created_at ?? new Date(0).toISOString(),
+    stock: p.stock ?? 0,
   };
 }
+
 
 export const categories = [
   { name: "Home", count: 124 },
