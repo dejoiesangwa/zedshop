@@ -26,7 +26,7 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
-type Tab = "overview" | "orders" | "products" | "categories" | "suppliers" | "messages" | "applications" | "disputes";
+type Tab = "overview" | "orders" | "products" | "categories" | "suppliers" | "messages" | "applications" | "disputes" | "settings";
 
 function AdminPage() {
   const { t } = useT();
