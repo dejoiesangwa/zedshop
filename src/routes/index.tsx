@@ -232,7 +232,32 @@ function Index() {
         </div>
       </section>
 
+      <PartnershipChatBanner />
+
       <Footer />
     </div>
   );
 }
+
+function PartnershipChatBanner() {
+  const { t } = useT();
+  return (
+    <section className="container-page pb-16">
+      <div className="rounded-3xl border border-border bg-card p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center gap-6 justify-between shadow-[var(--shadow-soft)]">
+        <div className="flex items-start gap-4">
+          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary shrink-0">
+            <Sparkles className="h-6 w-6" />
+          </div>
+          <div>
+            <h3 className="font-display text-2xl font-semibold">{t("Chat with our partnership team")}</h3>
+            <p className="mt-1.5 text-sm text-muted-foreground max-w-xl">{t("Brands, NGOs, and bulk buyers — talk to a real person about wholesale pricing, co-branded drops, and supplier partnerships.")}</p>
+          </div>
+        </div>
+        <Link to="/contact" className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors shrink-0">
+          {t("Start a chat")} <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Star, Plus, Check } from "lucide-react";
+import { Star, Plus, Check, MapPin, Package } from "lucide-react";
 import { useState } from "react";
 import type { Product } from "@/lib/products";
 import { cart } from "@/lib/cart";
@@ -12,12 +12,10 @@ export function ProductCard({ product }: { product: Product }) {
     setAdded(true);
     setTimeout(() => setAdded(false), 1400);
   }
+  const lowStock = product.stock > 0 && product.stock <= 5;
+  const outOfStock = product.stock <= 0;
   return (
-    <Link
-      to="/product/$id"
-      params={{ id: product.id }}
-      className="group block"
-    >
+    <Link to="/product/$id" params={{ id: product.id }} className="group block">
       <div className="relative overflow-hidden rounded-2xl bg-[var(--cream)] aspect-square">
         <img
           src={product.image}
@@ -30,18 +28,29 @@ export function ProductCard({ product }: { product: Product }) {
             {product.badge}
           </span>
         )}
+        {outOfStock && (
+          <span className="absolute left-3 top-3 rounded-full bg-destructive text-destructive-foreground px-2.5 py-1 text-[11px] font-semibold tracking-wide">
+            Out of stock
+          </span>
+        )}
+        {!outOfStock && lowStock && (
+          <span className="absolute right-3 top-3 rounded-full bg-accent text-accent-foreground px-2.5 py-1 text-[11px] font-semibold tracking-wide">
+            Only {product.stock} left
+          </span>
+        )}
         <button
           onClick={quickAdd}
+          disabled={outOfStock}
           aria-label="Add to cart"
-          className="absolute right-3 bottom-3 grid h-10 w-10 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 transition-all hover:scale-110"
+          className="absolute right-3 bottom-3 grid h-10 w-10 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 transition-all hover:scale-110 disabled:opacity-40"
         >
           {added ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
         </button>
       </div>
       <div className="mt-3 flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{product.category}</p>
-          <h3 className="mt-0.5 text-sm font-medium leading-snug">{product.name}</h3>
+          <h3 className="mt-0.5 text-sm font-medium leading-snug truncate">{product.name}</h3>
           <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
             <Star className="h-3 w-3 fill-accent text-accent" />
             <span>{product.rating}</span>
@@ -49,6 +58,12 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
         </div>
         <p className="font-display text-base font-semibold whitespace-nowrap">${product.price}</p>
+      </div>
+      <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> Kigali & nearby</span>
+        {!outOfStock && (
+          <span className="inline-flex items-center gap-1"><Package className="h-3 w-3" /> {product.stock > 5 ? "In stock" : `${product.stock} in stock`}</span>
+        )}
       </div>
     </Link>
   );
