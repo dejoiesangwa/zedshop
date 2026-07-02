@@ -81,12 +81,6 @@ function Track() {
   const { order, items, ledger } = data;
   const active = statusIndex(order.status);
 
-  async function simulateNext() {
-    const next = STEPS[active + 1]?.key;
-    if (!next) return;
-    await advanceOrder(order.id, next);
-    qc.invalidateQueries({ queryKey: ["order", id] });
-  }
   async function onConfirm() {
     await confirmDelivery(order.id, Number(order.total));
     qc.invalidateQueries({ queryKey: ["order", id] });
@@ -132,12 +126,9 @@ function Track() {
             </button>
           ) : order.status === "delivered" ? (
             <p className="mt-6 text-sm text-center text-primary font-medium">Order completed. Thank you for shopping with zedshop.</p>
-          ) : (
-            <button onClick={simulateNext} className="mt-6 w-full rounded-full border border-border py-3.5 text-sm font-medium hover:bg-muted transition-colors">
-              Advance to next stage (demo)
-            </button>
-          )}
+          ) : null}
         </div>
+
 
         <aside className="space-y-4">
           <div className="rounded-2xl bg-[var(--cream)] p-5">
