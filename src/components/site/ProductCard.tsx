@@ -62,9 +62,10 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> Kigali & nearby</span>
         {!outOfStock && (
-          <span className="inline-flex items-center gap-1"><Package className="h-3 w-3" /> {product.stock > 5 ? "In stock" : `${product.stock} in stock`}</span>
+          <span className="inline-flex items-center gap-1"><Package className="h-3 w-3" /> {product.stock} left in stock</span>
         )}
       </div>
+
     </Link>
   );
 }
