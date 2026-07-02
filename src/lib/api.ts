@@ -244,6 +244,9 @@ export async function uploadProductImage(file: File): Promise<string> {
   const path = `${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("product-images").upload(path, file, { cacheControl: "3600", upsert: false });
   if (error) throw error;
-  const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-  return data.publicUrl;
+  // Bucket is private — use a long-lived signed URL so <img> renders.
+  const { data, error: sErr } = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+  if (sErr || !data) throw sErr ?? new Error("Could not sign image URL");
+  return data.signedUrl;
 }
+
