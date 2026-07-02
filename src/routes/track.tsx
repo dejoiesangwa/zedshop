@@ -35,12 +35,14 @@ function Track() {
   const { id } = Route.useSearch();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { data: settings } = useSettings();
   const { data, isLoading } = useQuery({
     queryKey: ["order", id],
     queryFn: () => fetchOrder(id!),
     enabled: !!id,
     refetchInterval: 4000,
   });
+
 
   if (!id) {
     return (
