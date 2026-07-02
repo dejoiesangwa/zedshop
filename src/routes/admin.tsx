@@ -48,11 +48,11 @@ function AdminPage() {
     ["products", t("Products"), Tag],
     ["categories", t("Categories"), Tag],
     ["suppliers", t("Suppliers"), Users],
+    ["clients", t("Clients"), Users],
     ["messages", t("Messages"), Mail],
     ["applications", t("Supplier inquiries"), MessageCircle],
     ["disputes", t("Disputes"), AlertTriangle],
     ["settings", t("Settings"), SettingsIcon],
-
   ];
 
   return (
