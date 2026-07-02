@@ -891,3 +891,76 @@ function SettingsTab() {
     </div>
   );
 }
+
+// ============== CLIENTS ==============
+
+type ClientRow = { id: string; full_name: string | null; phone: string | null; address: string | null; created_at: string };
+
+function ClientsTab() {
+  const { t } = useT();
+  const { data: clients = [], isLoading } = useQuery({
+    queryKey: ["admin-clients"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("id, full_name, phone, address, created_at")
+        .order("created_at", { ascending: false });
+      return (data ?? []) as ClientRow[];
+    },
+  });
+
+  const { data: orderStats = {} } = useQuery({
+    queryKey: ["admin-clients-orders"],
+    queryFn: async () => {
+      const { data } = await supabase.from("orders").select("user_id,total");
+      const map: Record<string, { count: number; spent: number }> = {};
+      for (const o of (data ?? []) as { user_id: string; total: number | string }[]) {
+        map[o.user_id] = map[o.user_id] ?? { count: 0, spent: 0 };
+        map[o.user_id].count += 1;
+        map[o.user_id].spent += Number(o.total);
+      }
+      return map;
+    },
+  });
+
+  if (isLoading) return <div className="py-20 grid place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+
+  return (
+    <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <table className="w-full text-sm">
+        <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
+          <tr>
+            <th className="text-left px-5 py-3">{t("Name")}</th>
+            <th className="text-left px-5 py-3">{t("Phone")}</th>
+            <th className="text-left px-5 py-3">{t("Address")}</th>
+            <th className="text-right px-5 py-3">{t("Orders")}</th>
+            <th className="text-right px-5 py-3">{t("Spent")}</th>
+            <th className="text-left px-5 py-3">{t("Joined")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {clients.map((c) => {
+            const s = orderStats[c.id] ?? { count: 0, spent: 0 };
+            return (
+              <tr key={c.id} className="border-t border-border">
+                <td className="px-5 py-3">
+                  <p className="font-medium">{c.full_name || "—"}</p>
+                  <p className="text-xs text-muted-foreground font-mono">{c.id.slice(0, 8)}</p>
+                </td>
+                <td className="px-5 py-3 text-muted-foreground">{c.phone || "—"}</td>
+                <td className="px-5 py-3 text-muted-foreground text-xs">{c.address || "—"}</td>
+                <td className="px-5 py-3 text-right font-medium">{s.count}</td>
+                <td className="px-5 py-3 text-right font-medium">${s.spent.toFixed(2)}</td>
+                <td className="px-5 py-3 text-muted-foreground text-xs">{new Date(c.created_at).toLocaleDateString()}</td>
+              </tr>
+            );
+          })}
+          {clients.length === 0 && (
+            <tr><td colSpan={6} className="px-5 py-10 text-center text-muted-foreground">{t("No clients yet.")}</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
