@@ -1,9 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
-import { CheckCircle2, Package, Truck, MapPin, ShieldCheck, Phone, Loader2 } from "lucide-react";
+import { CheckCircle2, Package, Truck, MapPin, ShieldCheck, MessageCircle, Loader2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchOrder, advanceOrder, confirmDelivery, type OrderRow } from "@/lib/api";
+import { fetchOrder, confirmDelivery, type OrderRow } from "@/lib/api";
+import { useSettings } from "@/lib/settings";
+
 
 type Search = { id?: string };
 
