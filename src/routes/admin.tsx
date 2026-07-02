@@ -65,7 +65,7 @@ function AdminPage() {
       </section>
 
       <section className="container-page pb-6">
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
           {tabs.map(([id, label, Icon]) => (
             <button
               key={id}
