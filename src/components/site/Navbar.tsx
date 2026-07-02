@@ -132,9 +132,9 @@ export function Navbar() {
               <button type="submit" className="rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs">{t("Search")}</button>
             </form>
             <Link to="/shop" onClick={() => setOpen(false)} className="py-2">{t("Shop")}</Link>
-            <a href="/#categories" onClick={() => setOpen(false)} className="py-2">{t("Categories")}</a>
-            <a href="/#how" onClick={() => setOpen(false)} className="py-2">{t("How it works")}</a>
-            <Link to="/faq" onClick={() => setOpen(false)} className="py-2">{t("FAQ")}</Link>
+            <Link to="/about" onClick={() => setOpen(false)} className="py-2">{t("About")}</Link>
+            <Link to="/faq" onClick={() => setOpen(false)} className="py-2">{t("How it works")}</Link>
+            <Link to="/track" onClick={() => setOpen(false)} className="py-2">{t("Track order")}</Link>
             <Link to="/contact" onClick={() => setOpen(false)} className="py-2">{t("Contact")}</Link>
             {isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="py-2 text-primary">{t("Admin")}</Link>}
           </div>
