@@ -48,9 +48,9 @@ export function Navbar() {
 
         <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-muted-foreground">
           <Link to="/shop" className="hover:text-foreground transition-colors">{t("Shop")}</Link>
-          <a href="/#categories" className="hover:text-foreground transition-colors">{t("Categories")}</a>
-          <a href="/#how" className="hover:text-foreground transition-colors">{t("How it works")}</a>
-          <Link to="/faq" className="hover:text-foreground transition-colors">{t("FAQ")}</Link>
+          <Link to="/about" className="hover:text-foreground transition-colors">{t("About")}</Link>
+          <Link to="/faq" className="hover:text-foreground transition-colors">{t("How it works")}</Link>
+          <Link to="/track" className="hover:text-foreground transition-colors">{t("Track order")}</Link>
           <Link to="/contact" className="hover:text-foreground transition-colors">{t("Contact")}</Link>
           {isAdmin && (
             <Link to="/admin" className="inline-flex items-center gap-1 text-primary hover:opacity-80">
@@ -58,6 +58,7 @@ export function Navbar() {
             </Link>
           )}
         </nav>
+
 
         <form onSubmit={submitSearch} className="ml-auto hidden md:flex items-center gap-2 rounded-full border border-border bg-card pl-4 pr-1 py-1 w-72">
           <Search className="h-4 w-4 text-muted-foreground" />
