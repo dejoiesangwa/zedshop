@@ -165,8 +165,17 @@ function Track() {
           <div className="rounded-2xl border border-border bg-card p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Need help?</p>
             <p className="mt-2 font-display text-lg font-semibold">We're one tap away.</p>
-            <a href="tel:+250788000000" className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground text-background px-4 py-2 text-sm font-medium"><Phone className="h-4 w-4" /> Call support</a>
+            {(() => {
+              const phone = (settings?.partnership_whatsapp ?? settings?.contact_phone ?? "").replace(/[^0-9]/g, "");
+              const href = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hi, I need help with order #${order.id.slice(0,8).toUpperCase()}`)}` : "/contact";
+              return (
+                <a href={href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground text-background px-4 py-2 text-sm font-medium hover:opacity-90">
+                  <MessageCircle className="h-4 w-4" /> Chat support
+                </a>
+              );
+            })()}
           </div>
+
         </aside>
       </section>
 
