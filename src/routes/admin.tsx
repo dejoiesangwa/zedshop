@@ -84,10 +84,12 @@ function AdminPage() {
         {tab === "products" && <ProductsTab />}
         {tab === "categories" && <CategoriesTab />}
         {tab === "suppliers" && <SuppliersTab />}
+        {tab === "clients" && <ClientsTab />}
         {tab === "messages" && <InquiriesTab kind="contact" />}
         {tab === "applications" && <InquiriesTab kind="supplier" />}
         {tab === "disputes" && <DisputesTab />}
         {tab === "settings" && <SettingsTab />}
+
 
       </section>
       <Footer />
