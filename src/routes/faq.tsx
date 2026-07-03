@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
-import { ChevronDown, ShoppingBag, Store, Truck, ShieldCheck, User as UserIcon, LifeBuoy } from "lucide-react";
+import { ChevronDown, ShoppingBag, Truck, ShieldCheck, User as UserIcon, LifeBuoy } from "lucide-react";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/faq")({
@@ -46,22 +46,6 @@ const SECTIONS: Section[] = [
       { q: "What if I receive the wrong item?", a: "You can immediately report the issue through the dispute center and submit evidence." },
       { q: "Can I return a product?", a: "Yes, eligible products may be returned according to our return policy. Return eligibility may vary depending on product type and condition." },
       { q: "How long do refunds take?", a: "Refund times depend on the payment provider and dispute review process. You can track refund status from your account." },
-    ],
-  },
-  {
-    id: "supplier",
-    title: "Supplier",
-    icon: Store,
-    items: [
-      { q: "How do I become a supplier on ZedShop?", a: "Create a supplier account and submit the required verification information. Our team will review your application before approval." },
-      { q: "What information is required to become a supplier?", a: ["Typically:", "Full name", "Phone number", "Email", "National ID", "Business information", "Physical address", "GPS location", "Product category information"] },
-      { q: "Can I upload products myself?", a: "No. ZedShop manages product listings on behalf of suppliers to ensure quality and consistency." },
-      { q: "Why doesn't ZedShop allow suppliers to upload products directly?", a: ["This helps maintain:", "Product quality", "Accurate information", "Better customer trust", "Consistent marketplace standards"] },
-      { q: "How will I know when a product is sold?", a: ["You will receive:", "Dashboard notification", "SMS notification (if enabled)", "Email notification (if enabled)"] },
-      { q: "When do I receive payment?", a: ["After:", "Product delivery.", "Buyer confirmation.", "Escrow release.", "The payment is then transferred to your supplier wallet."] },
-      { q: "What if the buyer never confirms delivery?", a: "If the buyer does not respond within the allowed confirmation period, ZedShop may automatically release payment after verification." },
-      { q: "How do I withdraw my earnings?", a: "You can submit a withdrawal request from your supplier dashboard wallet." },
-      { q: "Are there any commission fees?", a: "Yes. ZedShop earns a commission on successful sales. Commission rates vary by product category and supplier agreements." },
     ],
   },
   {
@@ -132,7 +116,7 @@ function FaqPage() {
       <section className="container-page pt-16 pb-10">
         <p className="text-xs uppercase tracking-wider text-primary font-semibold">{t("FAQ")}</p>
         <h1 className="mt-2 font-display text-5xl sm:text-6xl font-semibold leading-tight max-w-3xl">{t("Frequently asked questions")}</h1>
-        <p className="mt-4 text-muted-foreground max-w-2xl">{t("Everything you need to know about buying, selling, escrow and delivery on zedshop.")}</p>
+        <p className="mt-4 text-muted-foreground max-w-2xl">{t("Everything you need to know as a buyer — from placing an order to delivery, returns and refunds.")}</p>
       </section>
 
       <section className="container-page pb-20 grid lg:grid-cols-[240px_1fr] gap-10">

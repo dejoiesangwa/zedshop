@@ -1,12 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Search, ShieldCheck, Truck, Wallet, Sparkles, Star, MessageCircle } from "lucide-react";
+import { ArrowRight, Search, ShieldCheck, Truck, Wallet, Sparkles, MessageCircle } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { ProductCard } from "@/components/site/ProductCard";
 import { fetchProducts } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import hero from "@/assets/hero.jpg";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 
@@ -40,25 +39,25 @@ function Index() {
 
       {/* Compact hero */}
       <section className="relative overflow-hidden">
-        <div className="container-page grid lg:grid-cols-2 gap-12 py-14 lg:py-20 items-center">
+        <div className="container-page py-16 lg:py-24 text-center max-w-3xl mx-auto">
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <Sparkles className="h-3.5 w-3.5 text-accent" /> {t("Escrow-protected · Mobile Money")}
             </span>
-            <h1 className="mt-5 font-display text-5xl sm:text-6xl font-semibold leading-[1.02] tracking-tight">
-              {t("Goods from makers you can")} <em className="not-italic text-primary">{t("actually trust")}</em>.
+            <h1 className="mt-5 font-display text-5xl sm:text-6xl font-semibold leading-[1.05] tracking-tight">
+              {t("Shop with")} <em className="not-italic text-primary">{t("Confidence")}</em>.
             </h1>
-            <p className="mt-5 text-lg text-muted-foreground max-w-lg">
-              {t("Every product is from a verified supplier, paid via Mobile Money escrow, and delivered under buyer protection.")}
+            <p className="mt-5 text-lg text-muted-foreground max-w-2xl mx-auto">
+              {t("Every eligible order is protected. Your payment is securely held until you receive your order and confirm everything is as expected. If there's a problem, you can report it before payment is released to the seller.")}
             </p>
 
-            <form onSubmit={submitSearch} className="mt-7 flex items-center gap-2 rounded-full border border-border bg-card pl-5 pr-1.5 py-1.5 shadow-[var(--shadow-soft)] max-w-md">
+            <form onSubmit={submitSearch} className="mt-8 mx-auto flex items-center gap-2 rounded-full border border-border bg-card pl-5 pr-1.5 py-1.5 shadow-[var(--shadow-soft)] max-w-md">
               <Search className="h-5 w-5 text-muted-foreground" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search baskets, coffee, leather…")} className="flex-1 bg-transparent outline-none text-sm" />
               <button type="submit" className="rounded-full bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">{t("Search")}</button>
             </form>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-foreground text-background px-6 py-3 text-sm font-medium hover:opacity-90 transition-opacity">
                 {t("Shop now")} <ArrowRight className="h-4 w-4" />
               </Link>
@@ -67,23 +66,9 @@ function Index() {
               </Link>
             </div>
           </div>
-
-          <div className="relative animate-fade-up">
-            <div className="absolute -inset-4 rounded-[2rem] bg-[var(--gradient-hero)] opacity-10 blur-3xl" />
-            <div className="relative overflow-hidden rounded-[2rem] shadow-[var(--shadow-glow)] aspect-[4/5]">
-              <img src={hero} alt="Curated artisan goods" className="h-full w-full object-cover" width={1024} height={1280} />
-            </div>
-            <div className="absolute -bottom-6 -left-6 hidden sm:flex items-center gap-3 rounded-2xl bg-background border border-border shadow-[var(--shadow-soft)] px-4 py-3 animate-float">
-              <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary"><ShieldCheck className="h-5 w-5" /></div>
-              <div><p className="text-xs text-muted-foreground">Funds held in escrow</p><p className="text-sm font-medium">Released on delivery</p></div>
-            </div>
-            <div className="absolute -top-4 -right-4 hidden sm:flex items-center gap-2 rounded-2xl bg-background border border-border shadow-[var(--shadow-soft)] px-4 py-3 animate-float" style={{ animationDelay: "1.5s" }}>
-              <Star className="h-4 w-4 fill-accent text-accent" />
-              <p className="text-sm font-medium">4.9 · 8,420 reviews</p>
-            </div>
-          </div>
         </div>
       </section>
+
 
       {/* Slim trust strip (3 tiny pills) */}
       <section className="container-page pb-6">

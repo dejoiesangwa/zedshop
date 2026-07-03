@@ -18,11 +18,11 @@ export function Footer() {
       { label: t("Bags"), to: "/shop" },
       { label: t("Pantry"), to: "/shop" },
     ] },
-    { h: t("Suppliers"), l: [
-      { label: t("Become a supplier"), to: "/contact" },
-      { label: t("How it works"), to: "/supplier" },
-      { label: t("Payouts"), to: "/supplier" },
-      { label: t("Trust score"), to: "/supplier" },
+    { h: t("Help"), l: [
+      { label: t("Contact"), to: "/contact" },
+      { label: t("FAQ"), to: "/faq" },
+      { label: t("Track order"), to: "/track" },
+      { label: t("Buyer protection"), to: "/about" },
     ] },
     { h: t("Company"), l: [
       { label: t("About"), to: "/about" },

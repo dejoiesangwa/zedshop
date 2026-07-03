@@ -108,9 +108,20 @@ export function Navbar() {
           <Link to={user ? "/wishlist" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Wishlist")}>
             <Heart className="h-5 w-5" />
           </Link>
-          <Link to={user ? "/account" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={user ? t("Account") : t("Sign in")}>
-            <User className="h-5 w-5" />
-          </Link>
+          {user ? (
+            <Link to="/account" className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Account")}>
+              <User className="h-5 w-5" />
+            </Link>
+          ) : (
+            <div className="hidden sm:flex items-center gap-1.5 ml-1">
+              <Link to="/auth" className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors">
+                {t("Login")}
+              </Link>
+              <Link to="/auth" className="rounded-full bg-primary text-primary-foreground px-3.5 py-1.5 text-xs font-semibold hover:bg-[var(--primary-glow)] transition-colors">
+                {t("Sign up")}
+              </Link>
+            </div>
+          )}
           <Link to="/cart" className="relative rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Cart")}>
             <ShoppingCart className="h-5 w-5" />
             {count > 0 && (

@@ -73,9 +73,6 @@ function About() {
             <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-accent text-accent-foreground px-7 py-3.5 text-sm font-semibold hover:opacity-90">
               Start shopping <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link to="/supplier" className="inline-flex items-center gap-2 rounded-full border border-primary-foreground/30 text-primary-foreground px-7 py-3.5 text-sm font-semibold hover:bg-primary-foreground/10">
-              Become a supplier
-            </Link>
           </div>
         </div>
       </section>
