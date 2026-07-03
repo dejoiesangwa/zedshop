@@ -116,7 +116,7 @@ function FaqPage() {
       <section className="container-page pt-16 pb-10">
         <p className="text-xs uppercase tracking-wider text-primary font-semibold">{t("FAQ")}</p>
         <h1 className="mt-2 font-display text-5xl sm:text-6xl font-semibold leading-tight max-w-3xl">{t("Frequently asked questions")}</h1>
-        <p className="mt-4 text-muted-foreground max-w-2xl">{t("Everything you need to know about buying, selling, escrow and delivery on zedshop.")}</p>
+        <p className="mt-4 text-muted-foreground max-w-2xl">{t("Everything you need to know as a buyer — from placing an order to delivery, returns and refunds.")}</p>
       </section>
 
       <section className="container-page pb-20 grid lg:grid-cols-[240px_1fr] gap-10">
