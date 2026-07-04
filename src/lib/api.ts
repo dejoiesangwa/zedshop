@@ -106,7 +106,7 @@ export type OrderItemRow = {
 };
 
 export async function createOrder(input: {
-  items: { product_id: string; name: string; image: string; unit_price: number; quantity: number }[];
+  items: { product_id: string; name: string; image: string; unit_price: number; quantity: number; variant_id?: string | null; variant_label?: string | null }[];
   shipping: number;
   payment_method: "momo" | "card";
   full_name: string;
@@ -135,7 +135,16 @@ export async function createOrder(input: {
     .single();
   if (oErr || !order) throw oErr ?? new Error("Could not create order");
 
-  const items = input.items.map((i) => ({ ...i, order_id: order.id }));
+  const items = input.items.map((i) => ({
+    order_id: order.id,
+    product_id: i.product_id,
+    name: i.name,
+    image: i.image,
+    unit_price: i.unit_price,
+    quantity: i.quantity,
+    variant_id: i.variant_id ?? null,
+    variant_label: i.variant_label ?? null,
+  }));
   const { error: iErr } = await supabase.from("order_items").insert(items);
   if (iErr) throw iErr;
 
