@@ -375,6 +375,11 @@ function ProductsTab() {
   );
 }
 
+type VariantDraft = {
+  size: string; color: string; color_hex: string;
+  price: number; stock: number; sku: string; image_url: string;
+};
+
 function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
