@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Search, ShoppingCart, Heart, Globe, Menu, User, Sun, Moon, ChevronDown, Shield } from "lucide-react";
+import { Search, ShoppingCart, Heart, Globe, Menu, User, Sun, Moon, ChevronDown, Shield, DollarSign } from "lucide-react";
 import { NotificationBell } from "@/components/site/NotificationBell";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import { useT, type Lang } from "@/lib/i18n";
+import { useCurrency, type Currency } from "@/lib/currency";
 
 const LANGS: { code: Lang; label: string }[] = [
   { code: "EN", label: "English" },
@@ -13,20 +14,30 @@ const LANGS: { code: Lang; label: string }[] = [
   { code: "FR", label: "Français" },
 ];
 
+const CURRENCIES: { code: Currency; label: string }[] = [
+  { code: "USD", label: "US Dollar" },
+  { code: "EUR", label: "Euro" },
+  { code: "RWF", label: "Rwandan Franc" },
+];
+
 export function Navbar() {
   const { lang, setLang, t } = useT();
   const { theme, toggle } = useTheme();
+  const { currency, setCurrency } = useCurrency();
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [curOpen, setCurOpen] = useState(false);
   const [q, setQ] = useState("");
   const { count } = useCart();
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const langRef = useRef<HTMLDivElement>(null);
+  const curRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
       if (langRef.current && !langRef.current.contains(e.target as Node)) setLangOpen(false);
+      if (curRef.current && !curRef.current.contains(e.target as Node)) setCurOpen(false);
     }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
