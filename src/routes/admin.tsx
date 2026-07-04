@@ -465,7 +465,7 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
         sku: v.sku || null,
         image_url: v.image_url || null,
         sort_order: i,
-      })), i)));
+      })));
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       setBusy(false);
