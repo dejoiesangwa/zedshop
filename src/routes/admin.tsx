@@ -478,7 +478,8 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
-      <form onClick={(e) => e.stopPropagation()} onSubmit={onSubmit} className="bg-background rounded-3xl border border-border w-full max-w-lg p-6 space-y-3 max-h-[90vh] overflow-auto">
+      <form onClick={(e) => e.stopPropagation()} onSubmit={onSubmit} className="bg-background rounded-3xl border border-border w-full max-w-3xl p-6 space-y-3 max-h-[90vh] overflow-auto">
+
         <div className="flex items-center justify-between">
           <h3 className="font-display text-2xl font-semibold">{initial ? t("Edit product") : t("Add product")}</h3>
           <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-muted"><X className="h-4 w-4" /></button>
