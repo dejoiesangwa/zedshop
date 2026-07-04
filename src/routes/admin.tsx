@@ -531,6 +531,9 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
           <span className="text-xs font-medium text-muted-foreground">{t("Description")}</span>
           <textarea name="description" defaultValue={initial?.description ?? ""} rows={3} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
         </label>
+
+        <VariantsPanel variants={variants} setVariants={setVariants} basePrice={Number(initial?.price ?? 0)} />
+
         {err && <p className="text-sm text-destructive">{err}</p>}
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={onClose} className="flex-1 rounded-full border border-border py-3 text-sm">{t("Cancel")}</button>
