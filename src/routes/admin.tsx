@@ -383,10 +383,23 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
   const [uploading, setUploading] = useState(false);
   const [category, setCategory] = useState<string>(initial?.category ?? "");
   const [newCat, setNewCat] = useState("");
+  const [variants, setVariants] = useState<VariantDraft[]>([]);
+  const [loadedVariants, setLoadedVariants] = useState(false);
 
   const { data: cats = [], refetch: refetchCats } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
 
   useEffect(() => { if (!category && cats[0]) setCategory(cats[0].name); }, [cats, category]);
+
+  useEffect(() => {
+    if (!initial || loadedVariants) return;
+    fetchVariants(initial.id).then((vs) => {
+      setVariants(vs.map((v) => ({
+        size: v.size ?? "", color: v.color ?? "", color_hex: v.color_hex ?? "",
+        price: v.price, stock: v.stock, sku: v.sku ?? "", image_url: v.image_url ?? "",
+      })));
+      setLoadedVariants(true);
+    });
+  }, [initial, loadedVariants]);
 
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
