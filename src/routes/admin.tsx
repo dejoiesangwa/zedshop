@@ -19,6 +19,7 @@ import {
   fetchDisputes, updateDispute,
   uploadProductImage,
 } from "@/lib/api";
+import { fetchVariants, saveVariants, type ProductVariant } from "@/lib/variants";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/admin")({
@@ -374,6 +375,11 @@ function ProductsTab() {
   );
 }
 
+type VariantDraft = {
+  size: string; color: string; color_hex: string;
+  price: number; stock: number; sku: string; image_url: string;
+};
+
 function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useT();
   const [busy, setBusy] = useState(false);
@@ -382,10 +388,23 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
   const [uploading, setUploading] = useState(false);
   const [category, setCategory] = useState<string>(initial?.category ?? "");
   const [newCat, setNewCat] = useState("");
+  const [variants, setVariants] = useState<VariantDraft[]>([]);
+  const [loadedVariants, setLoadedVariants] = useState(false);
 
   const { data: cats = [], refetch: refetchCats } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
 
   useEffect(() => { if (!category && cats[0]) setCategory(cats[0].name); }, [cats, category]);
+
+  useEffect(() => {
+    if (!initial || loadedVariants) return;
+    fetchVariants(initial.id).then((vs) => {
+      setVariants(vs.map((v) => ({
+        size: v.size ?? "", color: v.color ?? "", color_hex: v.color_hex ?? "",
+        price: v.price, stock: v.stock, sku: v.sku ?? "", image_url: v.image_url ?? "",
+      })));
+      setLoadedVariants(true);
+    });
+  }, [initial, loadedVariants]);
 
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -427,17 +446,40 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
       reviews_count: initial?.reviews_count ?? 0,
       badge: (String(f.get("badge") ?? "") || null) as string | null,
     };
+    const productId = initial ? initial.id : payload.id;
     const { error } = initial
       ? await supabase.from("products").update(payload).eq("id", initial.id)
       : await supabase.from("products").insert(payload);
 
-    if (error) setErr(error.message); else onSaved();
+    if (error) { setErr(error.message); setBusy(false); return; }
+
+    // Save variants (delete all then insert). Safe: only admins can write.
+    try {
+      const cleaned = variants.filter((v) => v.price > 0 || v.size || v.color);
+      await saveVariants(productId, cleaned.map((v, i) => ({
+        size: v.size || null,
+        color: v.color || null,
+        color_hex: v.color_hex || null,
+        price: v.price,
+        stock: v.stock,
+        sku: v.sku || null,
+        image_url: v.image_url || null,
+        sort_order: i,
+      })));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+      return;
+    }
+
+    onSaved();
     setBusy(false);
   }
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
-      <form onClick={(e) => e.stopPropagation()} onSubmit={onSubmit} className="bg-background rounded-3xl border border-border w-full max-w-lg p-6 space-y-3 max-h-[90vh] overflow-auto">
+      <form onClick={(e) => e.stopPropagation()} onSubmit={onSubmit} className="bg-background rounded-3xl border border-border w-full max-w-3xl p-6 space-y-3 max-h-[90vh] overflow-auto">
+
         <div className="flex items-center justify-between">
           <h3 className="font-display text-2xl font-semibold">{initial ? t("Edit product") : t("Add product")}</h3>
           <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-muted"><X className="h-4 w-4" /></button>
@@ -490,6 +532,9 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
           <span className="text-xs font-medium text-muted-foreground">{t("Description")}</span>
           <textarea name="description" defaultValue={initial?.description ?? ""} rows={3} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" />
         </label>
+
+        <VariantsPanel variants={variants} setVariants={setVariants} basePrice={Number(initial?.price ?? 0)} />
+
         {err && <p className="text-sm text-destructive">{err}</p>}
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={onClose} className="flex-1 rounded-full border border-border py-3 text-sm">{t("Cancel")}</button>
@@ -506,6 +551,82 @@ function Field({ label, name, type = "text", defaultValue, required, disabled }:
       <span className="text-xs font-medium text-muted-foreground">{label}{required && " *"}</span>
       <input name={name} type={type} required={required} disabled={disabled} defaultValue={defaultValue} className="mt-1.5 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary disabled:opacity-60" />
     </label>
+  );
+}
+
+function VariantsPanel({ variants, setVariants, basePrice }: { variants: VariantDraft[]; setVariants: (v: VariantDraft[]) => void; basePrice: number }) {
+  const [bulkSizes, setBulkSizes] = useState("");
+  function updateRow(i: number, patch: Partial<VariantDraft>) {
+    setVariants(variants.map((v, idx) => idx === i ? { ...v, ...patch } : v));
+  }
+  function addRow() {
+    setVariants([...variants, { size: "", color: "", color_hex: "", price: basePrice || 0, stock: 0, sku: "", image_url: "" }]);
+  }
+  function removeRow(i: number) {
+    setVariants(variants.filter((_, idx) => idx !== i));
+  }
+  function generateFromSizes() {
+    const parts = bulkSizes.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+    if (parts.length === 0) return;
+    const rows = parts.map((s) => ({ size: s, color: "", color_hex: "", price: basePrice || 0, stock: 0, sku: "", image_url: "" }));
+    setVariants([...variants, ...rows]);
+    setBulkSizes("");
+  }
+  return (
+    <div className="rounded-2xl border border-dashed border-border p-4 bg-muted/30">
+      <div className="flex items-center justify-between mb-3">
+        <div>
+          <p className="font-medium text-sm">Variants (optional)</p>
+          <p className="text-xs text-muted-foreground">Sizes, colors, per-variant pricing & stock. Leave empty for a single-SKU product.</p>
+        </div>
+        <button type="button" onClick={addRow} className="inline-flex items-center gap-1 rounded-full bg-foreground text-background px-3 py-1.5 text-xs font-medium">
+          <Plus className="h-3.5 w-3.5" /> Add variant
+        </button>
+      </div>
+
+      {variants.length === 0 && (
+        <div className="flex gap-2 items-end mb-3">
+          <label className="flex-1">
+            <span className="text-xs text-muted-foreground">Quick add sizes (e.g. 37,38,39,40 or S,M,L,XL)</span>
+            <input value={bulkSizes} onChange={(e) => setBulkSizes(e.target.value)} placeholder="37, 38, 39, 40" className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
+          </label>
+          <button type="button" onClick={generateFromSizes} className="rounded-full bg-primary text-primary-foreground px-4 py-2 text-xs font-medium">Generate</button>
+        </div>
+      )}
+
+      {variants.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="text-muted-foreground">
+              <tr>
+                <th className="text-left py-2 px-2">Size</th>
+                <th className="text-left py-2 px-2">Color</th>
+                <th className="text-left py-2 px-2">Hex</th>
+                <th className="text-right py-2 px-2">Price</th>
+                <th className="text-right py-2 px-2">Stock</th>
+                <th className="text-left py-2 px-2">SKU</th>
+                <th className="py-2 px-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {variants.map((v, i) => (
+                <tr key={i} className="border-t border-border">
+                  <td className="py-1.5 px-2"><input value={v.size} onChange={(e) => updateRow(i, { size: e.target.value })} className="w-16 rounded-md border border-border bg-background px-2 py-1.5" /></td>
+                  <td className="py-1.5 px-2"><input value={v.color} onChange={(e) => updateRow(i, { color: e.target.value })} className="w-20 rounded-md border border-border bg-background px-2 py-1.5" /></td>
+                  <td className="py-1.5 px-2"><input type="color" value={v.color_hex || "#000000"} onChange={(e) => updateRow(i, { color_hex: e.target.value })} className="w-8 h-8 rounded" /></td>
+                  <td className="py-1.5 px-2"><input type="number" step="0.01" value={v.price} onChange={(e) => updateRow(i, { price: Number(e.target.value) })} className="w-20 rounded-md border border-border bg-background px-2 py-1.5 text-right" /></td>
+                  <td className="py-1.5 px-2"><input type="number" value={v.stock} onChange={(e) => updateRow(i, { stock: Number(e.target.value) })} className="w-16 rounded-md border border-border bg-background px-2 py-1.5 text-right" /></td>
+                  <td className="py-1.5 px-2"><input value={v.sku} onChange={(e) => updateRow(i, { sku: e.target.value })} className="w-24 rounded-md border border-border bg-background px-2 py-1.5" /></td>
+                  <td className="py-1.5 px-2 text-right">
+                    <button type="button" onClick={() => removeRow(i)} className="text-destructive hover:opacity-80"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 

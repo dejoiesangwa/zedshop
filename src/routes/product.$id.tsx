@@ -1,12 +1,14 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { fetchProduct, fetchProducts, fetchReviews, addReview, toggleWishlist, fetchWishlist } from "@/lib/api";
+import { fetchVariants, variantLabel, type ProductVariant } from "@/lib/variants";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star, ShieldCheck, Truck, Wallet, Heart, ArrowLeft, Check, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { cart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
+import { useCurrency } from "@/lib/currency";
 
 export const Route = createFileRoute("/product/$id")({
   head: ({ params }) => ({
@@ -19,12 +21,38 @@ function ProductPage() {
   const { id } = Route.useParams();
   const { user } = useAuth();
   const qc = useQueryClient();
+  const { format } = useCurrency();
   const { data: product, isLoading } = useQuery({ queryKey: ["product", id], queryFn: () => fetchProduct(id) });
   const { data: allProducts = [] } = useQuery({ queryKey: ["products"], queryFn: fetchProducts });
   const { data: reviews = [] } = useQuery({ queryKey: ["reviews", id], queryFn: () => fetchReviews(id) });
+  const { data: variants = [] } = useQuery({ queryKey: ["variants", id], queryFn: () => fetchVariants(id) });
   const { data: wishlist = [] } = useQuery({ queryKey: ["wishlist", user?.id ?? "anon"], queryFn: fetchWishlist, enabled: !!user });
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+
+  const sizes = useMemo(() => Array.from(new Set(variants.map((v) => v.size).filter((s): s is string => !!s))), [variants]);
+  const colors = useMemo(() => {
+    const map = new Map<string, string | null>();
+    for (const v of variants) if (v.color) map.set(v.color, v.color_hex);
+    return Array.from(map.entries()).map(([color, hex]) => ({ color, hex }));
+  }, [variants]);
+
+  const selectedVariant: ProductVariant | null = useMemo(() => {
+    if (variants.length === 0) return null;
+    return variants.find((v) =>
+      (sizes.length === 0 || v.size === selectedSize) &&
+      (colors.length === 0 || v.color === selectedColor)
+    ) ?? null;
+  }, [variants, sizes, colors, selectedSize, selectedColor]);
+
+  function isSizeAvailable(size: string): boolean {
+    return variants.some((v) => v.size === size && (colors.length === 0 || !selectedColor || v.color === selectedColor) && v.stock > 0);
+  }
+  function isColorAvailable(color: string): boolean {
+    return variants.some((v) => v.color === color && (sizes.length === 0 || !selectedSize || v.size === selectedSize) && v.stock > 0);
+  }
 
   if (isLoading) {
     return <div className="min-h-screen grid place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
@@ -42,10 +70,18 @@ function ProductPage() {
 
   const saved = wishlist.includes(product.id);
   const related = allProducts.filter((p) => p.id !== product.id).slice(0, 3);
+  const hasVariants = variants.length > 0;
+  const activePrice = selectedVariant ? selectedVariant.price : product.price;
+  const activeStock = selectedVariant ? selectedVariant.stock : product.stock;
+  const activeImage = selectedVariant?.image_url || product.image;
+  const canAddToCart = hasVariants ? !!selectedVariant && selectedVariant.stock > 0 : product.stock > 0;
 
   function addToCart() {
-    if (!product) return;
-    cart.add(product.id, qty);
+    if (!product || !canAddToCart) return;
+    cart.add(product.id, qty, selectedVariant ? {
+      variantId: selectedVariant.id,
+      variantLabel: variantLabel(selectedVariant),
+    } : undefined);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   }
@@ -68,7 +104,7 @@ function ProductPage() {
 
       <section className="container-page grid lg:grid-cols-2 gap-12 pb-16">
         <div className="overflow-hidden rounded-3xl bg-[var(--cream)] aspect-square">
-          <img src={product.image} alt={product.name} className="h-full w-full object-cover" width={1024} height={1024} />
+          <img src={activeImage} alt={product.name} className="h-full w-full object-cover transition-opacity" width={1024} height={1024} />
         </div>
 
         <div>
@@ -80,8 +116,68 @@ function ProductPage() {
             <span>· {product.reviews} reviews</span>
           </div>
 
-          <p className="mt-6 font-display text-4xl font-semibold">${product.price}</p>
+          <p className="mt-6 font-display text-4xl font-semibold">{format(activePrice)}</p>
+          {hasVariants && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {selectedVariant
+                ? (selectedVariant.stock > 0 ? `${selectedVariant.stock} in stock` : "Out of stock")
+                : "Select options to see availability"}
+            </p>
+          )}
           <p className="mt-5 text-muted-foreground leading-relaxed">{product.description}</p>
+
+          {sizes.length > 0 && (
+            <div className="mt-6">
+              <p className="text-sm font-medium">Size {selectedSize && <span className="text-muted-foreground font-normal">· {selectedSize}</span>}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {sizes.map((s) => {
+                  const avail = isSizeAvailable(s);
+                  const active = selectedSize === s;
+                  return (
+                    <button
+                      key={s}
+                      onClick={() => setSelectedSize(s)}
+                      disabled={!avail && !active}
+                      className={`min-w-[3rem] px-4 h-11 rounded-xl border text-sm font-medium transition-all ${
+                        active ? "border-primary bg-primary text-primary-foreground scale-105"
+                        : avail ? "border-border bg-background hover:border-primary"
+                        : "border-border bg-muted text-muted-foreground line-through opacity-60 cursor-not-allowed"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {colors.length > 0 && (
+            <div className="mt-5">
+              <p className="text-sm font-medium">Color {selectedColor && <span className="text-muted-foreground font-normal">· {selectedColor}</span>}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {colors.map(({ color, hex }) => {
+                  const avail = isColorAvailable(color);
+                  const active = selectedColor === color;
+                  return (
+                    <button
+                      key={color}
+                      onClick={() => setSelectedColor(color)}
+                      disabled={!avail && !active}
+                      title={color}
+                      className={`h-10 w-10 rounded-full border-2 transition-all grid place-items-center ${
+                        active ? "border-primary scale-110" : "border-border hover:border-foreground"
+                      } ${!avail && !active ? "opacity-40 cursor-not-allowed" : ""}`}
+                      style={{ backgroundColor: hex || "transparent" }}
+                    >
+                      {!hex && <span className="text-[10px]">{color.slice(0, 2)}</span>}
+                      {active && <Check className="h-4 w-4 text-white mix-blend-difference" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="mt-8 flex items-center gap-3">
             <div className="flex items-center rounded-full border border-border bg-background">
@@ -89,8 +185,15 @@ function ProductPage() {
               <span className="w-8 text-center font-medium">{qty}</span>
               <button onClick={() => setQty(qty + 1)} className="px-4 py-3 text-lg">+</button>
             </div>
-            <button onClick={addToCart} className="flex-1 rounded-full bg-primary text-primary-foreground py-3.5 font-medium hover:bg-[var(--primary-glow)] transition-colors inline-flex items-center justify-center gap-2">
-              {added ? <><Check className="h-4 w-4" /> Added to cart</> : <>Add to cart · ${product.price * qty}</>}
+            <button
+              onClick={addToCart}
+              disabled={!canAddToCart}
+              className="flex-1 rounded-full bg-primary text-primary-foreground py-3.5 font-medium hover:bg-[var(--primary-glow)] transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {added ? <><Check className="h-4 w-4" /> Added to cart</>
+                : hasVariants && !selectedVariant ? "Select options"
+                : activeStock <= 0 ? "Out of stock"
+                : <>Add to cart · {format(activePrice * qty)}</>}
             </button>
             <button onClick={onSave} className={`grid h-12 w-12 place-items-center rounded-full border ${saved ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted"}`} aria-label="Save">
               <Heart className={`h-5 w-5 ${saved ? "fill-current" : ""}`} />
@@ -127,7 +230,7 @@ function ProductPage() {
                   <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{p.category}</p>
                   <h3 className="text-sm font-medium">{p.name}</h3>
                 </div>
-                <p className="font-display font-semibold">${p.price}</p>
+                <p className="font-display font-semibold">{format(p.price)}</p>
               </div>
             </Link>
           ))}
