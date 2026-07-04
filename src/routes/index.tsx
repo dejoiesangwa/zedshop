@@ -129,6 +129,39 @@ function Index() {
   );
 }
 
+function HeroSlideshow() {
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    function start() {
+      timer = setInterval(() => setIdx((i) => (i + 1) % HERO_SLIDES.length), 5000);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function onVis() { if (document.hidden) stop(); else if (!timer) start(); }
+    start();
+    document.addEventListener("visibilitychange", onVis);
+    return () => { stop(); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      {HERO_SLIDES.map((src, i) => (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          aria-hidden="true"
+          loading={i === 0 ? "eager" : "lazy"}
+          fetchPriority={i === 0 ? "high" : "low"}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1500ms] ease-in-out ${i === idx ? "opacity-100" : "opacity-0"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+
 function PartnershipChatBanner() {
   const { t } = useT();
   const { data: settings } = useSettings();
