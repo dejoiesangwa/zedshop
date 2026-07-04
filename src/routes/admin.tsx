@@ -554,6 +554,82 @@ function Field({ label, name, type = "text", defaultValue, required, disabled }:
   );
 }
 
+function VariantsPanel({ variants, setVariants, basePrice }: { variants: VariantDraft[]; setVariants: (v: VariantDraft[]) => void; basePrice: number }) {
+  const [bulkSizes, setBulkSizes] = useState("");
+  function updateRow(i: number, patch: Partial<VariantDraft>) {
+    setVariants(variants.map((v, idx) => idx === i ? { ...v, ...patch } : v));
+  }
+  function addRow() {
+    setVariants([...variants, { size: "", color: "", color_hex: "", price: basePrice || 0, stock: 0, sku: "", image_url: "" }]);
+  }
+  function removeRow(i: number) {
+    setVariants(variants.filter((_, idx) => idx !== i));
+  }
+  function generateFromSizes() {
+    const parts = bulkSizes.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+    if (parts.length === 0) return;
+    const rows = parts.map((s) => ({ size: s, color: "", color_hex: "", price: basePrice || 0, stock: 0, sku: "", image_url: "" }));
+    setVariants([...variants, ...rows]);
+    setBulkSizes("");
+  }
+  return (
+    <div className="rounded-2xl border border-dashed border-border p-4 bg-muted/30">
+      <div className="flex items-center justify-between mb-3">
+        <div>
+          <p className="font-medium text-sm">Variants (optional)</p>
+          <p className="text-xs text-muted-foreground">Sizes, colors, per-variant pricing & stock. Leave empty for a single-SKU product.</p>
+        </div>
+        <button type="button" onClick={addRow} className="inline-flex items-center gap-1 rounded-full bg-foreground text-background px-3 py-1.5 text-xs font-medium">
+          <Plus className="h-3.5 w-3.5" /> Add variant
+        </button>
+      </div>
+
+      {variants.length === 0 && (
+        <div className="flex gap-2 items-end mb-3">
+          <label className="flex-1">
+            <span className="text-xs text-muted-foreground">Quick add sizes (e.g. 37,38,39,40 or S,M,L,XL)</span>
+            <input value={bulkSizes} onChange={(e) => setBulkSizes(e.target.value)} placeholder="37, 38, 39, 40" className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary" />
+          </label>
+          <button type="button" onClick={generateFromSizes} className="rounded-full bg-primary text-primary-foreground px-4 py-2 text-xs font-medium">Generate</button>
+        </div>
+      )}
+
+      {variants.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="text-muted-foreground">
+              <tr>
+                <th className="text-left py-2 px-2">Size</th>
+                <th className="text-left py-2 px-2">Color</th>
+                <th className="text-left py-2 px-2">Hex</th>
+                <th className="text-right py-2 px-2">Price</th>
+                <th className="text-right py-2 px-2">Stock</th>
+                <th className="text-left py-2 px-2">SKU</th>
+                <th className="py-2 px-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {variants.map((v, i) => (
+                <tr key={i} className="border-t border-border">
+                  <td className="py-1.5 px-2"><input value={v.size} onChange={(e) => updateRow(i, { size: e.target.value })} className="w-16 rounded-md border border-border bg-background px-2 py-1.5" /></td>
+                  <td className="py-1.5 px-2"><input value={v.color} onChange={(e) => updateRow(i, { color: e.target.value })} className="w-20 rounded-md border border-border bg-background px-2 py-1.5" /></td>
+                  <td className="py-1.5 px-2"><input type="color" value={v.color_hex || "#000000"} onChange={(e) => updateRow(i, { color_hex: e.target.value })} className="w-8 h-8 rounded" /></td>
+                  <td className="py-1.5 px-2"><input type="number" step="0.01" value={v.price} onChange={(e) => updateRow(i, { price: Number(e.target.value) })} className="w-20 rounded-md border border-border bg-background px-2 py-1.5 text-right" /></td>
+                  <td className="py-1.5 px-2"><input type="number" value={v.stock} onChange={(e) => updateRow(i, { stock: Number(e.target.value) })} className="w-16 rounded-md border border-border bg-background px-2 py-1.5 text-right" /></td>
+                  <td className="py-1.5 px-2"><input value={v.sku} onChange={(e) => updateRow(i, { sku: e.target.value })} className="w-24 rounded-md border border-border bg-background px-2 py-1.5" /></td>
+                  <td className="py-1.5 px-2 text-right">
+                    <button type="button" onClick={() => removeRow(i)} className="text-destructive hover:opacity-80"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ============== CATEGORIES ==============
 
 function CategoriesTab() {
