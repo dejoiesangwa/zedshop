@@ -1,16 +1,26 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toProduct, type DbProduct, type Product } from "./products";
+import { fetchAllVariantsSummary } from "./variants";
 
 export async function fetchProducts(): Promise<Product[]> {
-  const { data, error } = await supabase.from("products").select("*").order("created_at", { ascending: true });
+  const [{ data, error }, summary] = await Promise.all([
+    supabase.from("products").select("*").order("created_at", { ascending: true }),
+    fetchAllVariantsSummary(),
+  ]);
   if (error) throw error;
-  return (data as DbProduct[]).map(toProduct);
+  return (data as DbProduct[]).map((p) => {
+    const s = summary.get(p.id);
+    return toProduct(p, s ? { hasVariants: true, minVariantPrice: s.minPrice } : undefined);
+  });
 }
 
 export async function fetchProduct(id: string): Promise<Product | null> {
   const { data, error } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
   if (error) throw error;
-  return data ? toProduct(data as DbProduct) : null;
+  if (!data) return null;
+  const summary = await fetchAllVariantsSummary();
+  const s = summary.get(id);
+  return toProduct(data as DbProduct, s ? { hasVariants: true, minVariantPrice: s.minPrice } : undefined);
 }
 
 export type ReviewRow = {

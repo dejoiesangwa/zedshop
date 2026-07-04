@@ -22,6 +22,8 @@ export type Product = {
   description: string;
   createdAt: string;
   stock: number;
+  hasVariants?: boolean;
+  minVariantPrice?: number;
 };
 
 export type DbProduct = {
@@ -38,7 +40,7 @@ export type DbProduct = {
   stock?: number | null;
 };
 
-export function toProduct(p: DbProduct & { image_url?: string | null }): Product {
+export function toProduct(p: DbProduct & { image_url?: string | null }, extra?: { hasVariants?: boolean; minVariantPrice?: number }): Product {
   return {
     id: p.id,
     name: p.name,
@@ -51,6 +53,8 @@ export function toProduct(p: DbProduct & { image_url?: string | null }): Product
     description: p.description,
     createdAt: p.created_at ?? new Date(0).toISOString(),
     stock: p.stock ?? 0,
+    hasVariants: extra?.hasVariants,
+    minVariantPrice: extra?.minVariantPrice,
   };
 }
 
