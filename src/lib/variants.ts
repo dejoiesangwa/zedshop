@@ -44,11 +44,8 @@ export function variantLabel(v: Pick<ProductVariant, "size" | "color">): string 
   return parts.join(" · ");
 }
 
-export async function saveVariants(productId: string, variants: Omit<ProductVariant, "id" | "product_id">[], existingIds: string[]): Promise<void> {
-  // Simple strategy: delete all then insert (admin only).
-  if (existingIds.length) {
-    await supabase.from("product_variants").delete().eq("product_id", productId);
-  }
+export async function saveVariants(productId: string, variants: Omit<ProductVariant, "id" | "product_id">[]): Promise<void> {
+  await supabase.from("product_variants").delete().eq("product_id", productId);
   if (variants.length === 0) return;
   const rows = variants.map((v, i) => ({
     product_id: productId,
