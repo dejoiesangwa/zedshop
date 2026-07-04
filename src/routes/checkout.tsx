@@ -42,8 +42,10 @@ function CheckoutPage() {
           product_id: l.product.id,
           name: l.product.name,
           image: l.product.image,
-          unit_price: l.product.price,
+          unit_price: l.unitPrice,
           quantity: l.qty,
+          variant_id: l.variantId,
+          variant_label: l.variantLabel,
         })),
         shipping,
         payment_method: method,
@@ -114,11 +116,14 @@ function CheckoutPage() {
         <aside className="rounded-3xl bg-[var(--cream)] p-6 sticky top-24">
           <h2 className="font-display text-xl font-semibold">Order summary</h2>
           <ul className="mt-5 space-y-3 max-h-60 overflow-auto">
-            {lines.map(({ product, qty }) => (
-              <li key={product.id} className="flex gap-3 text-sm">
-                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-background"><img src={product.image} alt="" className="h-full w-full object-cover" /></div>
-                <div className="flex-1 min-w-0"><p className="truncate font-medium">{product.name}</p><p className="text-xs text-muted-foreground">Qty {qty}</p></div>
-                <p className="font-medium">${(product.price * qty).toFixed(2)}</p>
+            {lines.map((l) => (
+              <li key={l.key} className="flex gap-3 text-sm">
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-background"><img src={l.product.image} alt="" className="h-full w-full object-cover" /></div>
+                <div className="flex-1 min-w-0">
+                  <p className="truncate font-medium">{l.product.name}</p>
+                  <p className="text-xs text-muted-foreground">{l.variantLabel ? `${l.variantLabel} · ` : ""}Qty {l.qty}</p>
+                </div>
+                <p className="font-medium">${(l.unitPrice * l.qty).toFixed(2)}</p>
               </li>
             ))}
             {lines.length === 0 && <p className="text-sm text-muted-foreground">Your cart is empty. <Link to="/shop" className="text-primary">Add something →</Link></p>}
