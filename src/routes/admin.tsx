@@ -441,11 +441,33 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
       reviews_count: initial?.reviews_count ?? 0,
       badge: (String(f.get("badge") ?? "") || null) as string | null,
     };
+    const productId = initial ? initial.id : payload.id;
     const { error } = initial
       ? await supabase.from("products").update(payload).eq("id", initial.id)
       : await supabase.from("products").insert(payload);
 
-    if (error) setErr(error.message); else onSaved();
+    if (error) { setErr(error.message); setBusy(false); return; }
+
+    // Save variants (delete all then insert). Safe: only admins can write.
+    try {
+      const cleaned = variants.filter((v) => v.price > 0 || v.size || v.color);
+      await saveVariants(productId, cleaned.map((v, i) => ({
+        size: v.size || null,
+        color: v.color || null,
+        color_hex: v.color_hex || null,
+        price: v.price,
+        stock: v.stock,
+        sku: v.sku || null,
+        image_url: v.image_url || null,
+        sort_order: i,
+      })), variants.length ? ["placeholder"] : []); // trigger delete-all path when we have any (or none originally)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+      return;
+    }
+
+    onSaved();
     setBusy(false);
   }
 
