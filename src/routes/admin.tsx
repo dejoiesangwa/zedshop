@@ -19,6 +19,7 @@ import {
   fetchDisputes, updateDispute,
   uploadProductImage,
 } from "@/lib/api";
+import { fetchVariants, saveVariants, type ProductVariant } from "@/lib/variants";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/admin")({
