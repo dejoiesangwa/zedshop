@@ -44,31 +44,33 @@ function Index() {
     <div className="min-h-screen">
       <Navbar />
 
-      {/* Compact hero */}
-      <section className="relative overflow-hidden">
-        <div className="container-page py-16 lg:py-24 text-center max-w-3xl mx-auto">
-          <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground">
+      {/* Hero with slideshow */}
+      <section className="relative overflow-hidden min-h-[540px] sm:min-h-[600px] flex items-center">
+        <HeroSlideshow />
+        <div className="absolute inset-0 bg-black/55" />
+        <div className="relative container-page py-16 lg:py-24 text-center max-w-3xl mx-auto z-10">
+          <div className="animate-fade-up text-white">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 backdrop-blur px-3 py-1.5 text-xs font-medium text-white">
               <Sparkles className="h-3.5 w-3.5 text-accent" /> {t("Escrow-protected · Mobile Money")}
             </span>
-            <h1 className="mt-5 font-display text-5xl sm:text-6xl font-semibold leading-[1.05] tracking-tight">
-              {t("Shop with")} <em className="not-italic text-primary">{t("Confidence")}</em>.
+            <h1 className="mt-5 font-display text-5xl sm:text-6xl font-semibold leading-[1.05] tracking-tight text-white">
+              {t("Shop with")} <em className="not-italic text-accent">{t("Confidence")}</em>.
             </h1>
-            <p className="mt-5 text-lg text-muted-foreground max-w-2xl mx-auto">
+            <p className="mt-5 text-lg text-white/85 max-w-2xl mx-auto">
               {t("Every eligible order is protected. Your payment is securely held until you receive your order and confirm everything is as expected. If there's a problem, you can report it before payment is released to the seller.")}
             </p>
 
-            <form onSubmit={submitSearch} className="mt-8 mx-auto flex items-center gap-2 rounded-full border border-border bg-card pl-5 pr-1.5 py-1.5 shadow-[var(--shadow-soft)] max-w-md">
+            <form onSubmit={submitSearch} className="mt-8 mx-auto flex items-center gap-2 rounded-full bg-white/95 backdrop-blur pl-5 pr-1.5 py-1.5 shadow-lg max-w-md">
               <Search className="h-5 w-5 text-muted-foreground" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search baskets, coffee, leather…")} className="flex-1 bg-transparent outline-none text-sm" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search baskets, coffee, leather…")} className="flex-1 bg-transparent outline-none text-sm text-foreground" />
               <button type="submit" className="rounded-full bg-primary text-primary-foreground px-5 py-2.5 text-sm font-medium hover:bg-[var(--primary-glow)] transition-colors">{t("Search")}</button>
             </form>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-foreground text-background px-6 py-3 text-sm font-medium hover:opacity-90 transition-opacity">
+              <Link to="/shop" className="inline-flex items-center gap-2 rounded-full bg-white text-foreground px-6 py-3 text-sm font-medium hover:opacity-90 transition-opacity">
                 {t("Shop now")} <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link to="/faq" className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-medium hover:bg-muted transition-colors">
+              <Link to="/faq" className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 backdrop-blur text-white px-6 py-3 text-sm font-medium hover:bg-white/20 transition-colors">
                 {t("How it works")}
               </Link>
             </div>
