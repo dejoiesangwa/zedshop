@@ -115,6 +115,31 @@ export function Navbar() {
             )}
           </div>
 
+          <div className="relative hidden sm:block" ref={curRef}>
+            <button
+              onClick={() => setCurOpen((o) => !o)}
+              className="flex items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              aria-label="Switch currency"
+            >
+              <DollarSign className="h-4 w-4" /> {currency} <ChevronDown className="h-3 w-3" />
+            </button>
+            {curOpen && (
+              <div className="absolute right-0 mt-2 w-44 rounded-xl border border-border bg-popover shadow-[var(--shadow-soft)] overflow-hidden animate-fade-up">
+                {CURRENCIES.map((c) => (
+                  <button
+                    key={c.code}
+                    onClick={() => { setCurrency(c.code); setCurOpen(false); }}
+                    className={`flex w-full items-center justify-between px-3 py-2.5 text-sm hover:bg-muted transition-colors ${currency === c.code ? "text-primary font-semibold" : ""}`}
+                  >
+                    <span>{c.label}</span>
+                    <span className="text-xs text-muted-foreground">{c.code}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+
           {user && <NotificationBell userId={user.id} />}
           <Link to={user ? "/wishlist" : "/auth"} className="rounded-full p-2.5 hover:bg-muted transition-colors" aria-label={t("Wishlist")}>
             <Heart className="h-5 w-5" />
