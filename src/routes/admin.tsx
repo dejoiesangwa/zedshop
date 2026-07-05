@@ -304,6 +304,7 @@ type DbProductRow = {
   image: string; image_url: string | null;
   rating: number | string; reviews_count: number;
   badge: string | null; description: string; stock: number;
+  discount_percent?: number | null;
 };
 
 function ProductsTab() {
@@ -433,8 +434,7 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
     e.preventDefault();
     setBusy(true); setErr(null);
     const f = new FormData(e.currentTarget);
-    const payload = {
-      id: String(f.get("id") ?? "").trim(),
+    const base = {
       name: String(f.get("name") ?? ""),
       category,
       price: Number(f.get("price") ?? 0),
@@ -445,11 +445,13 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
       rating: Number(initial?.rating ?? 5),
       reviews_count: initial?.reviews_count ?? 0,
       badge: (String(f.get("badge") ?? "") || null) as string | null,
+      discount_percent: Math.max(0, Math.min(90, Number(f.get("discount_percent") ?? 0))),
     };
-    const productId = initial ? initial.id : payload.id;
+    const productId = initial ? initial.id : String(f.get("id") ?? "").trim();
+    if (!productId) { setErr("Product ID is required."); setBusy(false); return; }
     const { error } = initial
-      ? await supabase.from("products").update(payload).eq("id", initial.id)
-      : await supabase.from("products").insert(payload);
+      ? await supabase.from("products").update(base).eq("id", initial.id)
+      : await supabase.from("products").insert({ id: productId, ...base });
 
     if (error) { setErr(error.message); setBusy(false); return; }
 
@@ -523,8 +525,9 @@ function ProductEditor({ initial, onClose, onSaved }: { initial: DbProductRow | 
           <button type="button" onClick={addCategoryInline} className="rounded-full bg-muted px-4 py-2.5 text-xs font-medium hover:bg-foreground hover:text-background">{t("Add")}</button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <Field label={t("Stock")} name="stock" type="number" defaultValue={String(initial?.stock ?? 10)} />
+          <Field label={t("Discount %")} name="discount_percent" type="number" defaultValue={String((initial as unknown as { discount_percent?: number } | null)?.discount_percent ?? 0)} />
           <Field label="Badge" name="badge" defaultValue={initial?.badge ?? ""} />
         </div>
         <Field label={t("Fallback image key (p1-p6)")} name="image" defaultValue={initial?.image ?? "p1"} required />
