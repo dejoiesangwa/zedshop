@@ -9,11 +9,13 @@ import { useMemo, useState, useEffect } from "react";
 import { SlidersHorizontal, Loader2, Sparkles, Flame, Star, Clock, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
 
-type ShopSearch = { q?: string };
+type ShopSearch = { q?: string; category?: string; sort?: string };
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (s: Record<string, unknown>): ShopSearch => ({
     q: typeof s.q === "string" && s.q.length > 0 ? s.q : undefined,
+    category: typeof s.category === "string" && s.category.length > 0 ? s.category : undefined,
+    sort: typeof s.sort === "string" && s.sort.length > 0 ? s.sort : undefined,
   }),
   head: () => ({
     meta: [
@@ -45,14 +47,15 @@ function sortProducts(list: Product[], sort: Sort): Product[] {
 
 function Shop() {
   const { t } = useT();
-  const { q } = Route.useSearch();
+  const { q, category, sort: sortParam } = Route.useSearch();
   const navigate = useNavigate();
-  const [active, setActive] = useState<string>("All");
-  const [sort, setSort] = useState<Sort>("recommended");
+  const [active, setActive] = useState<string>(category ?? "All");
+  const [sort, setSort] = useState<Sort>((sortParam as Sort) ?? "recommended");
   const [query, setQuery] = useState(q ?? "");
   const { data: products = [], isLoading } = useQuery({ queryKey: ["products"], queryFn: fetchProducts });
 
   useEffect(() => { setQuery(q ?? ""); }, [q]);
+  useEffect(() => { if (category) setActive(category); }, [category]);
 
   const list = useMemo(() => {
     let filtered = active === "All" ? products : products.filter((p) => p.category === active);
