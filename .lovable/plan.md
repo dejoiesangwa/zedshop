@@ -1,63 +1,58 @@
+# ZedShop Improvement Plan
 
-Three big features, shipped in order. Each is landed and verified before the next starts.
+This is a large, multi-area overhaul. I'll group the work into focused batches so each ships cleanly and you can review as we go.
 
-## 1. Product Variants (biggest change)
+## Batch A — Homepage & Product Card Fixes
+- Remove the two hero images that don't fit; rework hero for stronger first impression + clear value prop.
+- Add spacing between hero slider and content below.
+- Fix navbar alignment (no stacked/wrapped text like "How it / works", "Sign / up") — resize labels/padding, ensure single-line pills.
+- Extend homepage: add **Categories** section (before Featured), then a section per category (Featured / New / by-category rows), each with a **View All → /shop** button.
+- Every `ProductCard` gets two buttons: **Add to Cart** and **Buy Now** (Buy Now = add + navigate to /checkout).
+- Add stock line: "Availability: X in stock" on product cards + product detail page.
 
-**Approach:** Additive. Existing products keep working exactly as they do today. A product only uses variants if the seller/admin adds at least one variant to it. No data migration, no forced default variant.
+## Batch B — Admin, Discounts & Variants Bug
+- Fix variants save error `foreign key constraint product_variants_product_id_fkey` — migration to set `ON DELETE CASCADE` and change the save flow to upsert (delete-then-insert in a transaction, or diff) so updating a product with existing cart/order references works.
+- Admin: enable **Delete product** (with confirm dialog; only if no orders reference it, else soft-hide).
+- Add `discount_percent` (0–90) column on `products`. Admin editor exposes it.
+- Compute discounted price everywhere: ProductCard, product page, cart, checkout, orders. Show strike-through original + discounted price + `-XX%` badge.
 
-**Database (one migration)**
-- New table `product_variants`: `id`, `product_id → products`, `size` (text, nullable), `color` (text, nullable), `color_hex` (text, nullable, for swatches), `price` (numeric), `stock` (int), `sku` (text), `image_url` (text, nullable), `sort_order` (int), `created_at`.
-- Extend `cart_items` and `order_items` with a nullable `variant_id → product_variants` and nullable `variant_label` (frozen "Size 39 · Red" string for order history).
-- RLS: public read on `product_variants`; admin write. Standard grants.
-- Trigger: on `orders` completion, decrement `product_variants.stock` for lines that have a `variant_id` (existing product stock path stays for non-variant lines).
+## Batch C — Content, Pages & Copy
+- **How It Works** page (`/how-it-works`) — dedicated route, 3 steps (Place Order → Secure Payment → Delivery), plain English. Replace all "How it works" links currently pointing at FAQ.
+- **Privacy Policy** — replace current content. *(Please paste the policy text you want used — my plan assumes you'll provide it; otherwise I'll draft a standard e-commerce privacy policy tailored to ZedShop/Rwanda + Mobile Money.)*
+- Add **Terms & Conditions**, **Return & Refund Policy**, **Shipping Policy** routes with clear, factual copy.
+- Update Payments section: remove the "Your payment is held in ZedShop escrow…" sentence.
+- Update Partnership section copy to the new wording.
+- Update Footer copyright to `© 2026 ZedShop. All rights reserved.` and add links: Privacy, Terms, Returns, Shipping, FAQ, Contact, About.
+- Rewrite customer-facing microcopy across homepage, navbar, product page, cart, checkout, account, tracking, empty states, error messages, and form helper text — clear, simple, reassuring English, action-oriented buttons.
 
-**Admin (`/admin` → Products tab)**
-- On the product editor, add a "Variants" panel below base fields.
-- Table with inline add/edit/remove rows: Size · Color (+ swatch color picker) · Price · Stock · SKU · Image (optional upload). "Add variant" button appends a blank row.
-- Bulk helpers: "Generate from sizes" (paste `37,38,39,40` → creates 4 rows at base price), "Duplicate row".
+## Batch D — Trust & First Impression
+- Trust bar under hero: **Secure Payments · Fast Delivery · Easy Returns · Customer Support** (icons + short labels).
+- "Why Shop With ZedShop" + "Our Promise" sections on homepage.
+- Product detail page: specs block, delivery estimate line, return info line, reviews with **Verified Purchase** badge for reviewers who have a delivered order for that product.
+- Checkout: progress indicator (Cart → Details → Payment → Confirm), security messaging near payment, accepted-methods row (MTN MoMo, Airtel Money, Visa, Mastercard logos).
+- Welcome popup: small bottom-corner card on first visit (localStorage flag), on-brand emerald/amber, friendly copy, dismissible.
+- No fake stats/testimonials — reviews only from real users; any counters use live DB counts or are omitted.
 
-**Product page (`/product/$id`)**
-- If the product has variants: render size buttons and color swatches. Selecting a combination updates displayed price, stock text ("Only N left"), and the main image (if the variant has one). Unavailable / OOS combinations are disabled with strikethrough.
-- "Add to cart" is disabled until a valid variant is selected (when variants exist). Products without variants behave exactly as today.
+## Batch E — Polish
+- Consistent spacing/typography pass.
+- Accessibility: aria-labels on icon buttons, focus states, contrast check.
+- Mobile-first review of new sections.
 
-**Cart & checkout**
-- Cart lines show the variant label under the product name.
-- Same product with two different variants = two separate cart lines (keyed by `product_id + variant_id`).
-- Checkout persists `variant_id` + frozen `variant_label` into `order_items` so order history is stable even if the seller later edits the variant.
+---
 
-**UI/UX**
-- Rounded size chips (selected = filled, disabled = strikethrough), circular color swatches with hex, subtle scale-in on selection, "Out of stock" pill on unavailable options.
+## Technical notes
+- New migration: `products.discount_percent int default 0 check (between 0 and 90)`; `alter table product_variants drop constraint product_variants_product_id_fkey, add ... on delete cascade`; same for `cart_items`/`order_items` variant FKs (order_items keeps variant_id nullable + `on delete set null` to preserve order history).
+- New routes: `/how-it-works`, `/privacy`, `/terms`, `/returns`, `/shipping` (some may already exist — will reuse).
+- New component: `WelcomePopup`, `TrustBar`, `CategoryRow`.
+- `formatPrice` helper stays as-is; add `effectivePrice(product)` helper for discount math.
+- Verified Purchase = join `reviews` × `orders` (delivered) × `order_items` on user_id + product_id.
 
-## 2. Hero Slideshow
+## Order of delivery
+I'll ship **Batch A + B together** first (fixes the blocking variants bug and the most-visible UI issues), then B's discount UI, then **C**, then **D**, then **E**. Each batch is one round of edits you can review before the next.
 
-- Replace the static hero background on `/` with a rotating slideshow: 4 royalty-free Unsplash e-commerce images (shopping bags, fashion, electronics, marketplace), 5s per slide, fade transitions, infinite loop.
-- Dark overlay `bg-black/50` behind the existing heading and CTA (kept fixed above the slideshow).
-- First image `<link rel="preload">` in the root head; the rest lazy-load. Respects `prefers-reduced-motion` (no auto-advance).
-- Fully responsive — same slideshow on mobile with smaller heading.
+## One question before I start
+**Privacy Policy text** — you said "replace with the one provided," but I don't see policy text attached. Please either:
+1. Paste your Privacy Policy text in the next message, or
+2. Say "draft one for me" and I'll write a standard Rwanda/e-commerce/Mobile Money privacy policy for ZedShop that you can edit.
 
-## 3. Multi-currency (RWF / USD / EUR)
-
-- Currency switcher in navbar (globe icon → RWF / USD / EUR).
-- On first load, fetch live rates from `exchangerate.host` (no key needed), cache in `localStorage` for 12h with USD as base.
-- Selection persisted in `localStorage`, exposed via a tiny `useCurrency()` hook + `formatPrice(usd)` helper.
-- Replace every hardcoded `${product.price}` across `ProductCard`, `product.$id`, `cart`, `checkout`, `admin` order lists, and account with `formatPrice(price)`.
-- Underlying storage stays in USD — no schema change, no order rewrites.
-
-## Technical details
-
-- Variants query key: `["variants", productId]`; invalidated on admin edit.
-- Cart identity changes from `productId` → `${productId}:${variantId ?? "base"}` so line dedup works.
-- `fetchProducts` returns a `hasVariants` flag (computed via `count` on `product_variants`) so the card can show "From $X" for variant products.
-- Slideshow uses a single `<div>` stack with `opacity` transitions (no library), driven by a `useEffect` interval that pauses on tab hide.
-- Currency conversion is display-only; all writes/reads to DB stay numeric USD.
-
-## Order of work
-
-1. Variants migration → wait for approval → regenerate types.
-2. Admin variant editor + fetchers.
-3. Product page variant selector.
-4. Cart/checkout/order-items wiring + stock trigger.
-5. Hero slideshow.
-6. Multi-currency switcher + `formatPrice` sweep.
-
-PWA + push notifications are deferred — they need FCM/VAPID keys from you and are a separate turn.
+Reply with the policy (or "draft it") and any batch reordering, and I'll start with Batch A + B.
