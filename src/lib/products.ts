@@ -15,13 +15,14 @@ export type Product = {
   name: string;
   category: string;
   price: number;
-  image: string; // already resolved URL
+  image: string;
   rating: number;
   reviews: number;
   badge?: string | null;
   description: string;
   createdAt: string;
   stock: number;
+  discountPercent: number;
   hasVariants?: boolean;
   minVariantPrice?: number;
 };
@@ -38,6 +39,7 @@ export type DbProduct = {
   description: string;
   created_at?: string;
   stock?: number | null;
+  discount_percent?: number | null;
 };
 
 export function toProduct(p: DbProduct & { image_url?: string | null }, extra?: { hasVariants?: boolean; minVariantPrice?: number }): Product {
@@ -53,11 +55,29 @@ export function toProduct(p: DbProduct & { image_url?: string | null }, extra?: 
     description: p.description,
     createdAt: p.created_at ?? new Date(0).toISOString(),
     stock: p.stock ?? 0,
+    discountPercent: Number(p.discount_percent ?? 0),
     hasVariants: extra?.hasVariants,
     minVariantPrice: extra?.minVariantPrice,
   };
 }
 
+/** Base price (variant-aware) before discount. */
+export function basePrice(p: Product): number {
+  return p.hasVariants && p.minVariantPrice != null ? p.minVariantPrice : p.price;
+}
+
+/** Final displayed price after any product-level discount. */
+export function effectivePrice(p: Product): number {
+  const b = basePrice(p);
+  if (!p.discountPercent) return b;
+  return Math.round(b * (1 - p.discountPercent / 100) * 100) / 100;
+}
+
+/** Apply discount to a raw unit price (e.g. a variant price). */
+export function applyDiscount(unit: number, discountPercent: number): number {
+  if (!discountPercent) return unit;
+  return Math.round(unit * (1 - discountPercent / 100) * 100) / 100;
+}
 
 export const categories = [
   { name: "Home", count: 124 },
