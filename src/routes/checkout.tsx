@@ -107,7 +107,7 @@ function CheckoutPage() {
 
             <div className="mt-6 flex items-start gap-2 rounded-2xl bg-[var(--cream)] p-4 text-sm">
               <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <p className="text-muted-foreground">Your payment is held in <strong className="text-foreground">zedshop escrow</strong>. The supplier is only paid after you confirm delivery.</p>
+              <p className="text-muted-foreground">Your payment is processed securely. If you don't receive your order, you can report a problem before the payment is released.</p>
             </div>
             {err && <p className="mt-3 text-sm text-destructive">{err}</p>}
           </section>

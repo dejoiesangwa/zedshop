@@ -57,12 +57,12 @@ export function Navbar() {
           <span className="font-display text-xl font-semibold tracking-tight">zedshop</span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-muted-foreground">
+        <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-muted-foreground whitespace-nowrap">
           <Link to="/shop" className="hover:text-foreground transition-colors">{t("Shop")}</Link>
           <Link to="/about" className="hover:text-foreground transition-colors">{t("About")}</Link>
-          <Link to="/faq" className="hover:text-foreground transition-colors">{t("How it works")}</Link>
+          <Link to="/how-it-works" className="hover:text-foreground transition-colors">{t("How it works")}</Link>
           <Link to="/track" className="hover:text-foreground transition-colors">{t("Track order")}</Link>
-          <Link to="/contact" className="hover:text-foreground transition-colors">{t("Contact")}</Link>
+          <Link to="/contact" search={{ type: "contact" }} className="hover:text-foreground transition-colors">{t("Contact")}</Link>
           {isAdmin && (
             <Link to="/admin" className="inline-flex items-center gap-1 text-primary hover:opacity-80">
               <Shield className="h-3.5 w-3.5" /> {t("Admin")}
@@ -149,11 +149,11 @@ export function Navbar() {
               <User className="h-5 w-5" />
             </Link>
           ) : (
-            <div className="hidden sm:flex items-center gap-1.5 ml-1">
-              <Link to="/auth" className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors">
+            <div className="hidden sm:flex items-center gap-2 ml-1 whitespace-nowrap">
+              <Link to="/auth" className="rounded-full px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors">
                 {t("Login")}
               </Link>
-              <Link to="/auth" className="rounded-full bg-primary text-primary-foreground px-3.5 py-1.5 text-xs font-semibold hover:bg-[var(--primary-glow)] transition-colors">
+              <Link to="/auth" className="rounded-full bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold hover:bg-[var(--primary-glow)] transition-colors">
                 {t("Sign up")}
               </Link>
             </div>
@@ -180,9 +180,9 @@ export function Navbar() {
             </form>
             <Link to="/shop" onClick={() => setOpen(false)} className="py-2">{t("Shop")}</Link>
             <Link to="/about" onClick={() => setOpen(false)} className="py-2">{t("About")}</Link>
-            <Link to="/faq" onClick={() => setOpen(false)} className="py-2">{t("How it works")}</Link>
+            <Link to="/how-it-works" onClick={() => setOpen(false)} className="py-2">{t("How it works")}</Link>
             <Link to="/track" onClick={() => setOpen(false)} className="py-2">{t("Track order")}</Link>
-            <Link to="/contact" onClick={() => setOpen(false)} className="py-2">{t("Contact")}</Link>
+            <Link to="/contact" search={{ type: "contact" }} onClick={() => setOpen(false)} className="py-2">{t("Contact")}</Link>
             {isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="py-2 text-primary">{t("Admin")}</Link>}
           </div>
         </div>
