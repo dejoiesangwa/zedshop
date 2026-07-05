@@ -62,7 +62,7 @@ export function Navbar() {
           <Link to="/about" className="hover:text-foreground transition-colors">{t("About")}</Link>
           <Link to="/how-it-works" className="hover:text-foreground transition-colors">{t("How it works")}</Link>
           <Link to="/track" className="hover:text-foreground transition-colors">{t("Track order")}</Link>
-          <Link to="/contact" className="hover:text-foreground transition-colors">{t("Contact")}</Link>
+          <Link to="/contact" search={{ type: "contact" }} className="hover:text-foreground transition-colors">{t("Contact")}</Link>
           {isAdmin && (
             <Link to="/admin" className="inline-flex items-center gap-1 text-primary hover:opacity-80">
               <Shield className="h-3.5 w-3.5" /> {t("Admin")}
@@ -182,7 +182,7 @@ export function Navbar() {
             <Link to="/about" onClick={() => setOpen(false)} className="py-2">{t("About")}</Link>
             <Link to="/how-it-works" onClick={() => setOpen(false)} className="py-2">{t("How it works")}</Link>
             <Link to="/track" onClick={() => setOpen(false)} className="py-2">{t("Track order")}</Link>
-            <Link to="/contact" onClick={() => setOpen(false)} className="py-2">{t("Contact")}</Link>
+            <Link to="/contact" search={{ type: "contact" }} onClick={() => setOpen(false)} className="py-2">{t("Contact")}</Link>
             {isAdmin && <Link to="/admin" onClick={() => setOpen(false)} className="py-2 text-primary">{t("Admin")}</Link>}
           </div>
         </div>
