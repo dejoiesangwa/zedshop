@@ -71,7 +71,9 @@ function ProductPage() {
   const saved = wishlist.includes(product.id);
   const related = allProducts.filter((p) => p.id !== product.id).slice(0, 3);
   const hasVariants = variants.length > 0;
-  const activePrice = selectedVariant ? selectedVariant.price : product.price;
+  const baseUnit = selectedVariant ? selectedVariant.price : product.price;
+  const discountPct = product.discountPercent ?? 0;
+  const activePrice = discountPct ? Math.round(baseUnit * (1 - discountPct / 100) * 100) / 100 : baseUnit;
   const activeStock = selectedVariant ? selectedVariant.stock : product.stock;
   const activeImage = selectedVariant?.image_url || product.image;
   const canAddToCart = hasVariants ? !!selectedVariant && selectedVariant.stock > 0 : product.stock > 0;
@@ -116,14 +118,28 @@ function ProductPage() {
             <span>· {product.reviews} reviews</span>
           </div>
 
-          <p className="mt-6 font-display text-4xl font-semibold">{format(activePrice)}</p>
-          {hasVariants && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {selectedVariant
-                ? (selectedVariant.stock > 0 ? `${selectedVariant.stock} in stock` : "Out of stock")
-                : "Select options to see availability"}
-            </p>
-          )}
+          <div className="mt-6 flex items-baseline gap-3 flex-wrap">
+            <p className="font-display text-4xl font-semibold">{format(activePrice)}</p>
+            {discountPct > 0 && (
+              <>
+                <p className="text-lg text-muted-foreground line-through">{format(baseUnit)}</p>
+                <span className="rounded-full bg-destructive text-destructive-foreground px-2.5 py-1 text-xs font-bold">−{discountPct}%</span>
+              </>
+            )}
+          </div>
+          <p className="mt-2 text-sm">
+            {hasVariants ? (
+              selectedVariant
+                ? (selectedVariant.stock > 0
+                    ? <span className="text-primary font-medium">Availability: {selectedVariant.stock} in stock</span>
+                    : <span className="text-destructive font-medium">Out of stock</span>)
+                : <span className="text-muted-foreground">Select options to see availability</span>
+            ) : product.stock > 0 ? (
+              <span className="text-primary font-medium">Availability: {product.stock} in stock</span>
+            ) : (
+              <span className="text-destructive font-medium">Out of stock</span>
+            )}
+          </p>
           <p className="mt-5 text-muted-foreground leading-relaxed">{product.description}</p>
 
           {sizes.length > 0 && (
